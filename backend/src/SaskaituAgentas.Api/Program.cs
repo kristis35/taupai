@@ -29,7 +29,11 @@ builder.Services.AddDbContext<AppDbContext>(options => options
 // Nustatymai (validuojami paleidžiant – klaidinga konfigūracija neleidžia startuoti)
 builder.Services.AddOptions<JwtSettings>().BindConfiguration(JwtSettings.Section).ValidateDataAnnotations().ValidateOnStart();
 builder.Services.AddOptions<PasswordResetSettings>().BindConfiguration(PasswordResetSettings.Section).ValidateDataAnnotations().ValidateOnStart();
+builder.Services.AddOptions<SessionCookieSettings>().BindConfiguration(SessionCookieSettings.Section).ValidateDataAnnotations()
+    .Validate(s => s.SameSite != SameSiteMode.None || s.Secure, "SessionCookies:SameSite=None reikalauja Secure=true.")
+    .ValidateOnStart();
 var corsSettings = builder.Configuration.GetSection(CorsSettings.Section).Get<CorsSettings>() ?? new CorsSettings();
+builder.Services.AddSingleton(corsSettings);
 
 // Repositories
 builder.Services.AddScoped<IHouseholdRepository, HouseholdRepository>();
@@ -40,16 +44,26 @@ builder.Services.AddScoped<IUserRepository, UserRepository>();
 builder.Services.AddSingleton(TimeProvider.System);
 builder.Services.AddSingleton<IPasswordHasher<User>, PasswordHasher<User>>();
 builder.Services.AddSingleton<ITokenService, TokenService>();
+builder.Services.AddSingleton<ISessionCookies, SessionCookies>();
 builder.Services.AddSingleton<IEmailSender, LoggingEmailSender>();
 builder.Services.AddScoped<IAuthService, AuthService>();
 builder.Services.AddScoped<IHouseholdService, HouseholdService>();
 builder.Services.AddScoped<IContractService, ContractService>();
 
-// Autentifikacija (JWT Bearer)
+// Autentifikacija: JWT iš HttpOnly sesijos slapuko (Authorization: Bearer antraštė, jei yra, turi pirmenybę)
 builder.Services.AddAuthentication(JwtBearerDefaults.AuthenticationScheme).AddJwtBearer();
 builder.Services.AddOptions<JwtBearerOptions>(JwtBearerDefaults.AuthenticationScheme)
-    .Configure<IOptions<JwtSettings>>((options, jwt) =>
+    .Configure<IOptions<JwtSettings>, ISessionCookies>((options, jwt, cookies) =>
     {
+        options.Events = new JwtBearerEvents
+        {
+            OnMessageReceived = context =>
+            {
+                if (string.IsNullOrEmpty(context.Request.Headers.Authorization))
+                    context.Token = cookies.ReadAccessToken(context.Request);
+                return Task.CompletedTask;
+            },
+        };
         options.MapInboundClaims = false; // paliekame „sub“, „email“ ir t. t. kaip yra
         options.TokenValidationParameters = new TokenValidationParameters
         {
@@ -87,7 +101,7 @@ builder.Services.AddCors(options => options.AddPolicy(CorsSettings.FrontendPolic
 builder.Services.AddControllers()
     .AddJsonOptions(o => o.JsonSerializerOptions.Converters.Add(new JsonStringEnumConverter()));
 builder.Services.AddProblemDetails();
-builder.Services.AddOpenApi(options => options.AddDocumentTransformer<BearerSecuritySchemeTransformer>());
+builder.Services.AddOpenApi(options => options.AddDocumentTransformer<SessionSecuritySchemeTransformer>());
 
 // Sveikatos patikros: /health/live – procesas gyvas; /health/ready – pasiekiama DB
 builder.Services.AddHealthChecks()
@@ -115,11 +129,11 @@ if (app.Environment.IsDevelopment() || app.Configuration.GetValue<bool>("Swagger
         o.SwaggerEndpoint("/openapi/v1.json", "SąskaitųAgentas API v1");
         o.RoutePrefix = "swagger";
         o.DocumentTitle = "SąskaitųAgentas API";
-        o.EnablePersistAuthorization();
     });
 }
 
 app.UseCors(CorsSettings.FrontendPolicy);
+app.UseMiddleware<OriginCheckMiddleware>(); // CSRF: keičiančios užklausos tik iš leidžiamų kilmių
 app.UseRateLimiter();
 app.UseAuthentication();
 app.UseAuthorization();

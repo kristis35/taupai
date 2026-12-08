@@ -7,47 +7,71 @@ using SaskaituAgentas.Api.Services;
 
 namespace SaskaituAgentas.Api.Controllers;
 
+/// <summary>
+/// Autentifikacija. Sesija laikoma HttpOnly slapukuose: trumpalaikis prieigos JWT ir ilgalaikis atnaujinimo žetonas
+/// (pastarasis siunčiamas tik į <c>/api/auth</c>). Atsakymų turinyje žetonų nėra.
+/// </summary>
 [ApiController]
 [Route("api/auth")]
 [Produces("application/json")]
 [EnableRateLimiting(AuthController.RateLimitPolicy)]
-public class AuthController(IAuthService service) : ControllerBase
+public class AuthController(IAuthService service, ISessionCookies cookies) : ControllerBase
 {
     public const string RateLimitPolicy = "auth";
 
-    /// <summary>Registracija: sukuria vartotoją, jo namų ūkį ir grąžina žetonus.</summary>
+    /// <summary>Registracija: sukuria vartotoją, jo namų ūkį ir pradeda sesiją.</summary>
     [HttpPost("register")]
     [ProducesResponseType(StatusCodes.Status201Created)]
     [ProducesResponseType(StatusCodes.Status409Conflict)]
-    public async Task<ActionResult<AuthResponse>> Register(RegisterRequest request, CancellationToken ct)
+    public async Task<ActionResult<SessionResponse>> Register(RegisterRequest request, CancellationToken ct)
     {
         var result = await service.RegisterAsync(request, ct);
-        return result.IsSuccess ? CreatedAtAction(nameof(Me), null, result.Value) : this.ToProblem(result);
+        if (!result.IsSuccess) return this.ToProblem(result);
+
+        cookies.Write(Response, result.Value!);
+        return CreatedAtAction(nameof(Me), null, SessionResponse.From(result.Value!));
     }
 
     [HttpPost("login")]
     [ProducesResponseType(StatusCodes.Status401Unauthorized)]
-    public async Task<ActionResult<AuthResponse>> Login(LoginRequest request, CancellationToken ct)
+    public async Task<ActionResult<SessionResponse>> Login(LoginRequest request, CancellationToken ct)
     {
         var result = await service.LoginAsync(request, ct);
-        return result.IsSuccess ? Ok(result.Value) : this.ToProblem(result);
+        if (!result.IsSuccess) return this.ToProblem(result);
+
+        cookies.Write(Response, result.Value!);
+        return Ok(SessionResponse.From(result.Value!));
     }
 
-    /// <summary>Naujas prieigos žetonas pagal atnaujinimo žetoną. Senasis atnaujinimo žetonas atšaukiamas.</summary>
+    /// <summary>Pratęsia sesiją pagal atnaujinimo slapuką. Senasis atnaujinimo žetonas atšaukiamas (rotacija).</summary>
     [HttpPost("refresh")]
     [ProducesResponseType(StatusCodes.Status401Unauthorized)]
-    public async Task<ActionResult<AuthResponse>> Refresh(RefreshRequest request, CancellationToken ct)
+    public async Task<ActionResult<SessionResponse>> Refresh(CancellationToken ct)
     {
-        var result = await service.RefreshAsync(request.RefreshToken, ct);
-        return result.IsSuccess ? Ok(result.Value) : this.ToProblem(result);
+        var refreshToken = cookies.ReadRefreshToken(Request);
+        if (refreshToken is null)
+            return Problem(statusCode: StatusCodes.Status401Unauthorized, detail: "Sesija nebegalioja. Prisijunkite iš naujo.");
+
+        var result = await service.RefreshAsync(refreshToken, ct);
+        if (!result.IsSuccess)
+        {
+            // Slapukų netriname: jei tai lygiagreti užklausa, kita jau nustatė naujus.
+            return this.ToProblem(result);
+        }
+
+        cookies.Write(Response, result.Value!);
+        return Ok(SessionResponse.From(result.Value!));
     }
 
-    /// <summary>Atsijungimas: atšaukia atnaujinimo žetoną. Prieigos žetonas galioja iki savo pabaigos.</summary>
+    /// <summary>Atsijungimas: atšaukia atnaujinimo žetoną ir ištrina sesijos slapukus.</summary>
     [HttpPost("logout")]
     [ProducesResponseType(StatusCodes.Status204NoContent)]
-    public async Task<IActionResult> Logout(LogoutRequest request, CancellationToken ct)
+    public async Task<IActionResult> Logout(CancellationToken ct)
     {
-        await service.LogoutAsync(request.RefreshToken, ct);
+        if (cookies.ReadRefreshToken(Request) is { } refreshToken)
+            await service.LogoutAsync(refreshToken, ct);
+
+        cookies.Clear(Response);
         return NoContent();
     }
 
@@ -67,7 +91,10 @@ public class AuthController(IAuthService service) : ControllerBase
     public async Task<IActionResult> ResetPassword(ResetPasswordRequest request, CancellationToken ct)
     {
         var result = await service.ResetPasswordAsync(request, ct);
-        return result.IsSuccess ? NoContent() : this.ToProblem(result);
+        if (!result.IsSuccess) return this.ToProblem(result);
+
+        cookies.Clear(Response); // šios naršyklės sesija (jei buvo) taip pat baigiama
+        return NoContent();
     }
 
     [HttpGet("me")]

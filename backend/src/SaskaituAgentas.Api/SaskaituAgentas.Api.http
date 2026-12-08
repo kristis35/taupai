@@ -20,17 +20,14 @@ Content-Type: application/json
 
 ###
 
-@accessToken = {{login.response.body.$.accessToken}}
-@refreshToken = {{login.response.body.$.refreshToken}}
+# Sesija – HttpOnly slapukuose (sa_access, sa_refresh); HTTP klientas juos siunčia automatiškai.
 @householdId = {{login.response.body.$.user.householdId}}
 
 GET {{host}}/api/auth/me
-Authorization: Bearer {{accessToken}}
 
 ###
 
 POST {{host}}/api/households/{{householdId}}/contracts
-Authorization: Bearer {{accessToken}}
 Content-Type: application/json
 
 { "category": "Mobile", "providerName": "Telia", "planName": "Neribota", "monthlyCost": 22.00, "endDate": "2027-03-31" }
@@ -38,14 +35,10 @@ Content-Type: application/json
 ###
 
 GET {{host}}/api/households/{{householdId}}/contracts
-Authorization: Bearer {{accessToken}}
 
 ###
 
 POST {{host}}/api/auth/refresh
-Content-Type: application/json
-
-{ "refreshToken": "{{refreshToken}}" }
 
 ###
 
@@ -65,6 +58,3 @@ Content-Type: application/json
 ###
 
 POST {{host}}/api/auth/logout
-Content-Type: application/json
-
-{ "refreshToken": "{{refreshToken}}" }

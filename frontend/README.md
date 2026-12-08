@@ -27,14 +27,16 @@ cp .env.example .env.local
 
 Backend'e šio frontend'o kilmė turi būti `Cors__AllowedOrigins` sąraše.
 
+Sesija laikoma backend'o nustatytuose **HttpOnly slapukuose** – frontend'as žetonų nemato ir nesaugo
+(`localStorage` nenaudojamas). Ar vartotojas prisijungęs, sužinoma iš `authApi.me()` (401 – neprisijungęs).
+
 ## API klientas
 
 `src/lib/api/`:
 
-- `client.ts` – `api.get/post/put/delete` ir `apiFetch`: JSON, `Authorization: Bearer`, automatinis sesijos
+- `client.ts` – `api.get/post/put/delete` ir `apiFetch`: JSON, `credentials: "include"`, automatinis sesijos
   atnaujinimas gavus 401, klaidos kaip `ApiError` (su Problem Details ir `fieldErrors`).
 - `auth.ts` – `authApi.register/login/logout/me/forgotPassword/resetPassword`.
-- `tokens.ts` – prieigos žetonas laikomas atmintyje, atnaujinimo žetonas – `localStorage`.
 - `types.ts` – backend'o DTO tipai.
 
 ```ts
