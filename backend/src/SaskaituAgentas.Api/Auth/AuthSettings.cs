@@ -17,6 +17,21 @@ public class JwtSettings
     [Range(1, 365)] public int RefreshTokenDays { get; set; } = 30;
 }
 
+public class AdminSettings
+{
+    public const string Section = "Admin";
+
+    /// <summary>
+    /// El. paštai (atskirti kableliais), kurie registruojantis ar prisijungiant gauna <c>Admin</c> vaidmenį.
+    /// Taip sukuriamas pirmasis administratorius; kitus galima paskirti per <c>/api/admin/users/{id}/role</c>.
+    /// </summary>
+    public string Emails { get; set; } = "";
+
+    public bool IsAdminEmail(string normalizedEmail) =>
+        Emails.Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries)
+            .Any(e => string.Equals(e, normalizedEmail, StringComparison.OrdinalIgnoreCase));
+}
+
 public class PasswordResetSettings
 {
     public const string Section = "PasswordReset";

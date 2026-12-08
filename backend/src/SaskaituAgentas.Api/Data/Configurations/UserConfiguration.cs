@@ -14,6 +14,7 @@ public class UserConfiguration : IEntityTypeConfiguration<User>
         builder.HasIndex(u => u.Email).IsUnique();
         builder.Property(u => u.FullName).HasMaxLength(200).IsRequired();
         builder.Property(u => u.PasswordHash).HasMaxLength(500).IsRequired();
+        builder.Property(u => u.HouseholdRole).HasConversion<string>().HasMaxLength(32);
         builder.Property(u => u.Role).HasConversion<string>().HasMaxLength(32);
         builder.HasIndex(u => u.HouseholdId);
 

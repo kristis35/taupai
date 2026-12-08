@@ -33,6 +33,7 @@ public class TokenService(IOptions<JwtSettings> options, TimeProvider clock) : I
             new Claim(JwtRegisteredClaimNames.Name, user.FullName),
             new Claim(JwtRegisteredClaimNames.Jti, Guid.NewGuid().ToString()),
             new Claim(AppClaims.HouseholdId, user.HouseholdId.ToString()),
+            new Claim(AppClaims.HouseholdRole, user.HouseholdRole.ToString()),
             new Claim(AppClaims.Role, user.Role.ToString()),
         };
 

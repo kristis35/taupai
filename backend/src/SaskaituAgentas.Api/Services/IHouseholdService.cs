@@ -7,5 +7,6 @@ public interface IHouseholdService
 {
     Task<HouseholdResponse?> GetByIdAsync(Guid id, CancellationToken ct = default);
     Task<HouseholdResponse?> UpdateAsync(Guid id, UpdateHouseholdRequest request, CancellationToken ct = default);
+    Task<IReadOnlyList<HouseholdMemberResponse>> GetMembersAsync(Guid id, CancellationToken ct = default);
     Task<bool> DeleteAsync(Guid id, CancellationToken ct = default);
 }

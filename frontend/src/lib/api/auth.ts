@@ -1,6 +1,14 @@
 import { api } from "./client";
 import { tokenStore } from "./tokens";
-import type { AuthResponse, LoginRequest, RegisterRequest, ResetPasswordRequest, User } from "./types";
+import type {
+  AuthResponse,
+  ChangePasswordRequest,
+  LoginRequest,
+  RegisterRequest,
+  ResetPasswordRequest,
+  UpdateProfileRequest,
+  User,
+} from "./types";
 
 async function startSession(promise: Promise<AuthResponse>): Promise<User> {
   const auth = await promise;
@@ -30,4 +38,10 @@ export const authApi = {
 
   resetPassword: (request: ResetPasswordRequest) =>
     api.post("/api/auth/reset-password", request, { auth: false }),
+
+  updateProfile: (request: UpdateProfileRequest) => api.put<User>("/api/auth/me", request),
+
+  /** Kitos sesijos atjungiamos; ši gauna naujus žetonus. */
+  changePassword: (request: ChangePasswordRequest) =>
+    startSession(api.post<AuthResponse>("/api/auth/change-password", request)),
 };

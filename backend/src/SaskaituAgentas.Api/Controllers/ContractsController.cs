@@ -7,7 +7,7 @@ using SaskaituAgentas.Api.Services;
 namespace SaskaituAgentas.Api.Controllers;
 
 [ApiController]
-[Authorize]
+[Authorize(Policy = Policies.Customer)]
 [HouseholdAccess("householdId")]
 [Route("api/households/{householdId:guid}/contracts")]
 [Produces("application/json")]

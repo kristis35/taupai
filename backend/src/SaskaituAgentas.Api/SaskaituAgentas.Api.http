@@ -42,6 +42,33 @@ Authorization: Bearer {{accessToken}}
 
 ###
 
+PUT {{host}}/api/auth/me
+Authorization: Bearer {{accessToken}}
+Content-Type: application/json
+
+{ "email": "petraiciai@example.lt", "fullName": "Jonas Petraitis" }
+
+###
+
+PUT {{host}}/api/households/{{householdId}}
+Authorization: Bearer {{accessToken}}
+Content-Type: application/json
+
+{ "name": "Petraičių šeima", "city": "Kaunas", "residentCount": 4, "renewalReminderDays": 30 }
+
+###
+
+GET {{host}}/api/households/{{householdId}}/members
+Authorization: Bearer {{accessToken}}
+
+###
+
+# Tik Admin vaidmeniui (Admin__Emails); kitiems – 403.
+GET {{host}}/api/admin/users?search=petr
+Authorization: Bearer {{accessToken}}
+
+###
+
 POST {{host}}/api/auth/refresh
 Content-Type: application/json
 

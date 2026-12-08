@@ -9,6 +9,12 @@ public interface IUserRepository
     Task<bool> EmailExistsAsync(string normalizedEmail, CancellationToken ct = default);
     Task AddAsync(User user, CancellationToken ct = default);
 
+    /// <summary>Namų ūkio nariai pagal prisijungimo datą.</summary>
+    Task<List<User>> ListByHouseholdAsync(Guid householdId, CancellationToken ct = default);
+
+    /// <summary>Vartotojai kartu su namų ūkiu (administravimui); <paramref name="search"/> – el. paštas arba vardas.</summary>
+    Task<(List<User> Items, int Total)> SearchAsync(string? search, int skip, int take, CancellationToken ct = default);
+
     /// <summary>Grąžina žetoną kartu su vartotoju.</summary>
     Task<RefreshToken?> GetRefreshTokenAsync(string tokenHash, CancellationToken ct = default);
     Task AddRefreshTokenAsync(RefreshToken token, CancellationToken ct = default);

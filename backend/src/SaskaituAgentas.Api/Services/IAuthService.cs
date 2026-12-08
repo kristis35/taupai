@@ -19,4 +19,10 @@ public interface IAuthService
     Task<ServiceResult<bool>> ResetPasswordAsync(ResetPasswordRequest request, CancellationToken ct = default);
 
     Task<UserResponse?> GetUserAsync(Guid userId, CancellationToken ct = default);
+
+    /// <summary>Pakeičia vardą ir el. paštą. Užimtas el. paštas → <see cref="ServiceError.Conflict"/>.</summary>
+    Task<ServiceResult<UserResponse>> UpdateProfileAsync(Guid userId, UpdateProfileRequest request, CancellationToken ct = default);
+
+    /// <summary>Pakeičia slaptažodį, atjungia kitas sesijas ir grąžina naujus žetonus šiai sesijai.</summary>
+    Task<ServiceResult<AuthResponse>> ChangePasswordAsync(Guid userId, ChangePasswordRequest request, CancellationToken ct = default);
 }

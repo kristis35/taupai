@@ -10,7 +10,10 @@ public class User
 
     public Guid HouseholdId { get; set; }
     public Household? Household { get; set; }
-    public HouseholdRole Role { get; set; } = HouseholdRole.Owner;
+    public HouseholdRole HouseholdRole { get; set; } = HouseholdRole.Owner;
+
+    /// <summary>Sistemos vaidmuo: <see cref="UserRole.Customer"/> arba <see cref="UserRole.Admin"/>.</summary>
+    public UserRole Role { get; set; } = UserRole.Customer;
 
     public DateTimeOffset? LastLoginAt { get; set; }
     public DateTimeOffset CreatedAt { get; set; }

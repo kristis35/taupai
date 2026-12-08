@@ -7,6 +7,7 @@ import type { AuthResponse } from "./types";
 const REFRESH_KEY = "sa.refreshToken";
 
 let accessToken: string | null = null;
+const clearListeners = new Set<() => void>();
 
 const storage = () => (typeof window === "undefined" ? null : window.localStorage);
 
@@ -34,5 +35,13 @@ export const tokenStore = {
     } catch {
       /* ignoruojame */
     }
+    clearListeners.forEach((listener) => listener());
+  },
+  /** Pranešama, kai sesija baigiasi (atsijungimas arba nepavykęs atnaujinimas). Grąžina atsisakymo funkciją. */
+  onClear(listener: () => void) {
+    clearListeners.add(listener);
+    return () => {
+      clearListeners.delete(listener);
+    };
   },
 };

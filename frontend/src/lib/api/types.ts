@@ -1,13 +1,18 @@
 /** Backend'o DTO atitikmenys (backend/src/SaskaituAgentas.Api/Dtos). */
 
+/** Sistemos vaidmuo. */
+export type UserRole = "Customer" | "Admin";
+
+/** Vaidmuo namų ūkyje. */
 export type HouseholdRole = "Owner" | "Member";
 
 export interface User {
   id: string;
   email: string;
   fullName: string;
+  role: UserRole;
   householdId: string;
-  role: HouseholdRole;
+  householdRole: HouseholdRole;
   createdAt: string;
 }
 
@@ -36,11 +41,57 @@ export interface ResetPasswordRequest {
   newPassword: string;
 }
 
+export interface UpdateProfileRequest {
+  email: string;
+  fullName: string;
+}
+
+export interface ChangePasswordRequest {
+  currentPassword: string;
+  newPassword: string;
+}
+
 export interface Household {
   id: string;
   name: string;
+  city: string | null;
+  residentCount: number | null;
+  /** Prieš kiek dienų iki sutarties pabaigos priminti. */
+  renewalReminderDays: number;
   createdAt: string;
   updatedAt: string;
+}
+
+export interface UpdateHouseholdRequest {
+  name: string;
+  city?: string | null;
+  residentCount?: number | null;
+  renewalReminderDays?: number | null;
+}
+
+export interface HouseholdMember {
+  id: string;
+  email: string;
+  fullName: string;
+  householdRole: HouseholdRole;
+  createdAt: string;
+}
+
+export interface AdminUser {
+  id: string;
+  email: string;
+  fullName: string;
+  role: UserRole;
+  householdId: string;
+  householdName: string;
+  householdRole: HouseholdRole;
+  lastLoginAt: string | null;
+  createdAt: string;
+}
+
+export interface AdminUserList {
+  items: AdminUser[];
+  total: number;
 }
 
 export type ContractCategory = "Electricity" | "Mobile" | "Internet" | "Tv" | "Subscription";
