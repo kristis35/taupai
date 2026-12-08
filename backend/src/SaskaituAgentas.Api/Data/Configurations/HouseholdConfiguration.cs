@@ -10,6 +10,7 @@ public class HouseholdConfiguration : IEntityTypeConfiguration<Household>
     {
         builder.HasKey(h => h.Id);
         builder.Property(h => h.Name).HasMaxLength(200).IsRequired();
+        builder.Property(h => h.City).HasMaxLength(100);
 
         builder.HasMany(h => h.Members)
             .WithOne(u => u.Household)

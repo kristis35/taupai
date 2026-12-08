@@ -1,5 +1,7 @@
-export { api, apiFetch, ApiError, refreshSession } from "./client";
+export { api, apiFetch, ApiError, onSessionExpired, refreshSession } from "./client";
 export { authApi } from "./auth";
+export { householdsApi } from "./households";
+export { adminApi } from "./admin";
 export type * from "./types";
 
 import { api } from "./client";

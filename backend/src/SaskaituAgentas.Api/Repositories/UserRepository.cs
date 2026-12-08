@@ -17,6 +17,31 @@ public class UserRepository(AppDbContext db) : IUserRepository
 
     public async Task AddAsync(User user, CancellationToken ct = default) => await db.Users.AddAsync(user, ct);
 
+    public Task<List<User>> ListByHouseholdAsync(Guid householdId, CancellationToken ct = default) =>
+        db.Users.AsNoTracking().Where(u => u.HouseholdId == householdId).OrderBy(u => u.CreatedAt).ToListAsync(ct);
+
+    public async Task<(List<User> Items, int Total)> SearchAsync(string? search, int skip, int take, CancellationToken ct = default)
+    {
+        var query = db.Users.AsNoTracking();
+        if (!string.IsNullOrWhiteSpace(search))
+        {
+            var pattern = $"%{EscapeLike(search.Trim())}%";
+            query = query.Where(u => EF.Functions.ILike(u.Email, pattern) || EF.Functions.ILike(u.FullName, pattern));
+        }
+
+        var total = await query.CountAsync(ct);
+        var items = await query
+            .Include(u => u.Household)
+            .OrderByDescending(u => u.CreatedAt)
+            .Skip(skip)
+            .Take(take)
+            .ToListAsync(ct);
+        return (items, total);
+    }
+
+    private static string EscapeLike(string value) =>
+        value.Replace(@"\", @"\\").Replace("%", @"\%").Replace("_", @"\_");
+
     public Task<RefreshToken?> GetRefreshTokenAsync(string tokenHash, CancellationToken ct = default) =>
         db.RefreshTokens.Include(t => t.User).FirstOrDefaultAsync(t => t.TokenHash == tokenHash, ct);
 

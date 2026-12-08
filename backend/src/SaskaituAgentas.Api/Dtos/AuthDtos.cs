@@ -20,9 +20,25 @@ public record ResetPasswordRequest(
     [Required] string Token,
     [Required, StringLength(128, MinimumLength = 8)] string NewPassword);
 
-public record UserResponse(Guid Id, string Email, string FullName, Guid HouseholdId, HouseholdRole Role, DateTimeOffset CreatedAt)
+public record UpdateProfileRequest(
+    [Required, EmailAddress, StringLength(320)] string Email,
+    [Required, StringLength(200, MinimumLength = 1)] string FullName);
+
+public record ChangePasswordRequest(
+    [Required] string CurrentPassword,
+    [Required, StringLength(128, MinimumLength = 8)] string NewPassword);
+
+public record UserResponse(
+    Guid Id,
+    string Email,
+    string FullName,
+    UserRole Role,
+    Guid HouseholdId,
+    HouseholdRole HouseholdRole,
+    DateTimeOffset CreatedAt)
 {
-    public static UserResponse From(User u) => new(u.Id, u.Email, u.FullName, u.HouseholdId, u.Role, u.CreatedAt);
+    public static UserResponse From(User u) =>
+        new(u.Id, u.Email, u.FullName, u.Role, u.HouseholdId, u.HouseholdRole, u.CreatedAt);
 }
 
 /// <summary>Išduota sesija (vidinis modelis). Žetonai keliauja tik HttpOnly slapukais, ne atsakymo turiniu.</summary>

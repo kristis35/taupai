@@ -1,4 +1,4 @@
-import { Button } from "@/components/ui/button";
+import { HomeActions } from "./home-actions";
 
 export default function Home() {
   return (
@@ -7,7 +7,7 @@ export default function Home() {
       <p className="max-w-md text-muted-foreground">
         Asmeninis agentas, kuris nuolat mažina jūsų namų ūkio sąskaitas.
       </p>
-      <Button size="lg">Sutvarkyk už mane</Button>
+      <HomeActions />
     </main>
   );
 }

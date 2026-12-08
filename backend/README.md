@@ -65,6 +65,7 @@ vietoje `:`. Šablonas – [`.env.example`](.env.example).
 | `SessionCookies__Secure` | Slapukų `Secure` atributas (numatytai `true`; `Development` – `false`) |
 | `SessionCookies__SameSite` | `Lax` (numatytai), `Strict` arba `None` (tik su `Secure=true`) |
 | `SessionCookies__Domain` | Slapukų domenas; tuščias – tik API serveris (rekomenduojama) |
+| `Admin__Emails` | El. paštai (per kablelį), kurie registruojantis / prisijungiant gauna `Admin` vaidmenį |
 | `RateLimiting__AuthPermitsPerMinute` | `/api/auth/*` užklausų limitas vienam IP (numatytai 20/min) |
 
 Nustatymai validuojami paleidžiant – pvz. per trumpas `Jwt:SigningKey` neleidžia API startuoti.
@@ -101,7 +102,23 @@ Atsakymas – JSON (`status`, `checks`); nesveikas – HTTP 503.
   pakeitus slaptažodį atjungiamos visos sesijos. **Laiškai kol kas tik rašomi į žurnalą** (`LoggingEmailSender`) –
   tikras siuntėjas bus prijungtas vėliau.
 - Namų ūkio ir sutarčių maršrutai reikalauja prisijungimo ir leidžia prieigą tik prie savo namų ūkio
-  (svetimas → 404). Namų ūkį ištrinti gali tik `Owner`.
+  (svetimas → 404). Namų ūkio nustatymus keisti ir jį ištrinti gali tik `Owner`.
+- Slaptažodžio keitimas (`change-password`) reikalauja dabartinio slaptažodžio, atjungia kitas sesijas ir grąžina
+  naujus žetonus esamai.
+
+### Vaidmenys
+
+Du nepriklausomi lygiai:
+
+| Lygis | Reikšmės | JWT teiginys | Kam naudojamas |
+|-------|----------|--------------|----------------|
+| Sistemos vaidmuo (`User.Role`) | `Customer`, `Admin` | `role` | Autorizacijos politikos: `Customer` (klientų maršrutai, leidžia ir `Admin`), `Admin` (`/api/admin/*`) |
+| Vaidmuo namų ūkyje (`User.HouseholdRole`) | `Owner`, `Member` | `household_role` | `[HouseholdAccess(RequireOwner = true)]` |
+
+Pirmasis administratorius sukuriamas per `Admin__Emails` (pvz. `Admin__Emails=vardas@imone.lt`): toks vartotojas
+gauna `Admin` registruodamasis arba kitą kartą prisijungdamas. Kitus administratorius galima paskirti per
+`PUT /api/admin/users/{id}/role`. Vaidmens pakeitimas įsigalioja nuo kito prieigos žetono (≤ 15 min.).
+Neturint reikiamo vaidmens grąžinamas 403.
 
 ## Migracijos
 
@@ -122,11 +139,20 @@ dotnet ef database update -p src/SaskaituAgentas.Api
 | POST | `/api/auth/forgot-password` | Slaptažodžio atkūrimo nuoroda |
 | POST | `/api/auth/reset-password` | Naujas slaptažodis pagal nuorodos žetoną |
 | GET | `/api/auth/me` | Prisijungęs vartotojas 🔒 |
+| PUT | `/api/auth/me` | Profilio keitimas (vardas, el. paštas) 🔒 |
+| POST | `/api/auth/change-password` | Slaptažodžio keitimas 🔒 |
 | GET | `/api/households/me` | Savo namų ūkis 🔒 |
-| GET/PUT/DELETE | `/api/households/{id}` | Namų ūkis 🔒 |
+| GET/PUT/DELETE | `/api/households/{id}` | Namų ūkis ir jo nustatymai (PUT, DELETE – tik `Owner`) 🔒 |
+| GET | `/api/households/{id}/members` | Namų ūkio nariai 🔒 |
 | GET/POST | `/api/households/{id}/contracts` | Namų ūkio sutartys 🔒 |
 | GET/PUT/DELETE | `/api/households/{id}/contracts/{contractId}` | Viena sutartis 🔒 |
+
+| GET | `/api/admin/users?search=&skip=&take=` | Vartotojų sąrašas 🔒 `Admin` |
+| PUT | `/api/admin/users/{id}/role` | Vartotojo vaidmuo (`Customer` / `Admin`) 🔒 `Admin` |
 
 🔒 – reikia sesijos slapuko `sa_access` (arba `Authorization: Bearer <JWT>`). Klaidos grąžinamos kaip Problem Details (RFC 9457).
 
 Sutarčių kategorijos: `Electricity`, `Mobile`, `Internet`, `Tv`, `Subscription`.
+
+Namų ūkio nustatymai: `name`, `city` (neprivaloma), `residentCount` (1–20, neprivaloma),
+`renewalReminderDays` (1–180, numatytai 30 – prieš kiek dienų iki sutarties pabaigos priminti).

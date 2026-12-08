@@ -1,5 +1,13 @@
 import { api } from "./client";
-import type { LoginRequest, RegisterRequest, ResetPasswordRequest, SessionResponse, User } from "./types";
+import type {
+  ChangePasswordRequest,
+  LoginRequest,
+  RegisterRequest,
+  ResetPasswordRequest,
+  SessionResponse,
+  UpdateProfileRequest,
+  User,
+} from "./types";
 
 /** Sesija laikoma backend'o nustatytuose HttpOnly slapukuose – čia jokių žetonų nesaugome. */
 export const authApi = {
@@ -18,4 +26,10 @@ export const authApi = {
 
   resetPassword: (request: ResetPasswordRequest) =>
     api.post("/api/auth/reset-password", request, { auth: false }),
+
+  updateProfile: (request: UpdateProfileRequest) => api.put<User>("/api/auth/me", request),
+
+  /** Kitos sesijos atjungiamos; šiai backend'as nustato naujus slapukus. */
+  changePassword: async (request: ChangePasswordRequest): Promise<User> =>
+    (await api.post<SessionResponse>("/api/auth/change-password", request)).user,
 };

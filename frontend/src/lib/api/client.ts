@@ -28,6 +28,18 @@ export interface RequestOptions {
 }
 
 let refreshInFlight: Promise<boolean> | null = null;
+const sessionExpiredListeners = new Set<() => void>();
+
+/**
+ * Pranešama, kai prisijungimo reikalaujanti užklausa grąžina 401 net ir po sesijos atnaujinimo
+ * (sesija baigėsi ar atjungta kitame įrenginyje). Grąžina atsisakymo funkciją.
+ */
+export function onSessionExpired(listener: () => void): () => void {
+  sessionExpiredListeners.add(listener);
+  return () => {
+    sessionExpiredListeners.delete(listener);
+  };
+}
 
 /**
  * Pratęsia sesiją: backend'as pagal HttpOnly atnaujinimo slapuką nustato naujus slapukus.
@@ -76,6 +88,7 @@ export async function apiFetch<T = void>(path: string, options: RequestOptions =
     // Kartojame net ir nepavykus atnaujinti: kita kortelė galėjo ką tik nustatyti naujus slapukus.
     await refreshSession();
     res = await send(path, options);
+    if (res.status === 401) sessionExpiredListeners.forEach((listener) => listener());
   }
 
   if (!res.ok) {

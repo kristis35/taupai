@@ -28,6 +28,7 @@ builder.Services.AddDbContext<AppDbContext>(options => options
 
 // Nustatymai (validuojami paleidžiant – klaidinga konfigūracija neleidžia startuoti)
 builder.Services.AddOptions<JwtSettings>().BindConfiguration(JwtSettings.Section).ValidateDataAnnotations().ValidateOnStart();
+builder.Services.AddOptions<AdminSettings>().BindConfiguration(AdminSettings.Section);
 builder.Services.AddOptions<PasswordResetSettings>().BindConfiguration(PasswordResetSettings.Section).ValidateDataAnnotations().ValidateOnStart();
 builder.Services.AddOptions<SessionCookieSettings>().BindConfiguration(SessionCookieSettings.Section).ValidateDataAnnotations()
     .Validate(s => s.SameSite != SameSiteMode.None || s.Secure, "SessionCookies:SameSite=None reikalauja Secure=true.")
@@ -49,6 +50,7 @@ builder.Services.AddSingleton<IEmailSender, LoggingEmailSender>();
 builder.Services.AddScoped<IAuthService, AuthService>();
 builder.Services.AddScoped<IHouseholdService, HouseholdService>();
 builder.Services.AddScoped<IContractService, ContractService>();
+builder.Services.AddScoped<IAdminService, AdminService>();
 
 // Autentifikacija: JWT iš HttpOnly sesijos slapuko (Authorization: Bearer antraštė, jei yra, turi pirmenybę)
 builder.Services.AddAuthentication(JwtBearerDefaults.AuthenticationScheme).AddJwtBearer();
@@ -75,7 +77,10 @@ builder.Services.AddOptions<JwtBearerOptions>(JwtBearerDefaults.AuthenticationSc
             ClockSkew = TimeSpan.FromSeconds(30),
         };
     });
-builder.Services.AddAuthorization();
+// Vaidmenys: Customer – klientų maršrutai, Admin – /api/admin/* (administratorius turi ir savo namų ūkį)
+builder.Services.AddAuthorizationBuilder()
+    .AddPolicy(Policies.Admin, p => p.RequireAuthenticatedUser().RequireRole(nameof(UserRole.Admin)))
+    .AddPolicy(Policies.Customer, p => p.RequireAuthenticatedUser().RequireRole(nameof(UserRole.Customer), nameof(UserRole.Admin)));
 
 // Užklausų ribojimas autentifikacijos maršrutams (apsauga nuo slaptažodžių spėliojimo)
 builder.Services.AddRateLimiter(options =>

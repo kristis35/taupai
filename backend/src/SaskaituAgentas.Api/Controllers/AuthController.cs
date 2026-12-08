@@ -103,4 +103,30 @@ public class AuthController(IAuthService service, ISessionCookies cookies) : Con
     [ProducesResponseType(StatusCodes.Status401Unauthorized)]
     public async Task<ActionResult<UserResponse>> Me(CancellationToken ct) =>
         await service.GetUserAsync(User.GetUserId(), ct) is { } u ? Ok(u) : Unauthorized();
+
+    /// <summary>Profilio atnaujinimas (vardas, el. paštas).</summary>
+    [HttpPut("me")]
+    [Authorize]
+    [DisableRateLimiting]
+    [ProducesResponseType(StatusCodes.Status401Unauthorized)]
+    [ProducesResponseType(StatusCodes.Status409Conflict)]
+    public async Task<ActionResult<UserResponse>> UpdateMe(UpdateProfileRequest request, CancellationToken ct)
+    {
+        var result = await service.UpdateProfileAsync(User.GetUserId(), request, ct);
+        return result.IsSuccess ? Ok(result.Value) : this.ToProblem(result);
+    }
+
+    /// <summary>Slaptažodžio keitimas. Kitos sesijos atjungiamos, šiai nustatomi nauji sesijos slapukai.</summary>
+    [HttpPost("change-password")]
+    [Authorize]
+    [ProducesResponseType(StatusCodes.Status400BadRequest)]
+    [ProducesResponseType(StatusCodes.Status401Unauthorized)]
+    public async Task<ActionResult<SessionResponse>> ChangePassword(ChangePasswordRequest request, CancellationToken ct)
+    {
+        var result = await service.ChangePasswordAsync(User.GetUserId(), request, ct);
+        if (!result.IsSuccess) return this.ToProblem(result);
+
+        cookies.Write(Response, result.Value!);
+        return Ok(SessionResponse.From(result.Value!));
+    }
 }
