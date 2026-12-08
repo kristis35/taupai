@@ -2,7 +2,7 @@
 
 import { createContext, useCallback, useContext, useEffect, useMemo, useState } from "react";
 
-import { ApiError, authApi, tokenStore, type LoginRequest, type RegisterRequest, type User } from "@/lib/api";
+import { authApi, onSessionExpired, type LoginRequest, type RegisterRequest, type User } from "@/lib/api";
 
 export type AuthStatus = "loading" | "authenticated" | "anonymous";
 
@@ -22,8 +22,8 @@ interface AuthContextValue {
 const AuthContext = createContext<AuthContextValue | null>(null);
 
 /**
- * Sesijos būsena visai programai. Paleidus bandoma atkurti sesiją iš atnaujinimo žetono (`/api/auth/me`);
- * jei žetonas nebegalioja (pvz. atjungta kitame įrenginyje), vartotojas tampa anonimiškas.
+ * Sesijos būsena visai programai. Sesija – HttpOnly slapukuose, todėl paleidus ji atkuriama per `/api/auth/me`
+ * (401 – neprisijungęs). Jei vėliau sesija pasibaigia (pvz. atjungta kitame įrenginyje), vartotojas tampa anonimiškas.
  */
 export function AuthProvider({ children }: { children: React.ReactNode }) {
   const [user, setUserState] = useState<User | null>(null);
@@ -37,36 +37,28 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     return u;
   }, []);
 
+  const signedOut = useCallback(() => {
+    setUserState(null);
+    setStatus("anonymous");
+  }, []);
+
   useEffect(() => {
     let cancelled = false;
-
-    async function restore() {
-      if (!tokenStore.getRefreshToken() && !tokenStore.getAccessToken()) {
-        if (!cancelled) setStatus("anonymous");
-        return;
-      }
-      try {
-        const me = await authApi.me();
+    authApi.me().then(
+      (me) => {
         if (!cancelled) signedIn(me);
-      } catch (error) {
-        if (error instanceof ApiError && error.status === 401) tokenStore.clear();
-        if (!cancelled) {
-          setUserState(null);
-          setStatus("anonymous");
-        }
-      }
-    }
+      },
+      () => {
+        if (!cancelled) signedOut();
+      },
+    );
 
-    void restore();
-    const unsubscribe = tokenStore.onClear(() => {
-      setUserState(null);
-      setStatus("anonymous");
-    });
+    const unsubscribe = onSessionExpired(signedOut);
     return () => {
       cancelled = true;
       unsubscribe();
     };
-  }, [signedIn]);
+  }, [signedIn, signedOut]);
 
   const value = useMemo<AuthContextValue>(
     () => ({
@@ -78,13 +70,14 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       register: async (request) => signedIn(await authApi.register(request)),
       logout: async () => {
         setLoggedOutByUser(true);
-        await authApi.logout(); // tokenStore.clear() → onClear → anonymous
+        await authApi.logout();
+        signedOut();
       },
       setUser: (u) => {
         signedIn(u);
       },
     }),
-    [status, user, loggedOutByUser, signedIn],
+    [status, user, loggedOutByUser, signedIn, signedOut],
   );
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;

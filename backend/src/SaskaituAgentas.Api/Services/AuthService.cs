@@ -18,6 +18,7 @@ public class AuthService(
     IOptions<JwtSettings> jwtOptions,
     IOptions<PasswordResetSettings> resetOptions,
     IOptions<AdminSettings> adminOptions,
+    IOptions<SessionCookieSettings> cookieOptions,
     TimeProvider clock,
     ILogger<AuthService> logger) : IAuthService
 {
@@ -29,11 +30,11 @@ public class AuthService(
     private static readonly Lazy<string> DummyHash =
         new(() => new PasswordHasher<User>().HashPassword(null!, Guid.NewGuid().ToString()));
 
-    public async Task<ServiceResult<AuthResponse>> RegisterAsync(RegisterRequest request, CancellationToken ct = default)
+    public async Task<ServiceResult<AuthSession>> RegisterAsync(RegisterRequest request, CancellationToken ct = default)
     {
         var normalizedEmail = Normalize(request.Email);
         if (await users.EmailExistsAsync(normalizedEmail, ct))
-            return ServiceResult<AuthResponse>.Fail(ServiceError.Conflict, EmailTaken);
+            return ServiceResult<AuthSession>.Fail(ServiceError.Conflict, EmailTaken);
 
         var fullName = request.FullName.Trim();
         var household = new Household
@@ -64,25 +65,25 @@ public class AuthService(
         }
         catch (DbUpdateException e) when (e.InnerException is PostgresException { SqlState: PostgresErrorCodes.UniqueViolation })
         {
-            return ServiceResult<AuthResponse>.Fail(ServiceError.Conflict, EmailTaken);
+            return ServiceResult<AuthSession>.Fail(ServiceError.Conflict, EmailTaken);
         }
 
-        // CreatedAt nustatomas tik išsaugant, todėl vartotojo duomenis atsakyme imame po SaveChanges.
-        return ServiceResult<AuthResponse>.Ok(response with { User = UserResponse.From(user) });
+        // CreatedAt nustatomas išsaugant, todėl vartotojo duomenis perskaitome po SaveChanges.
+        return ServiceResult<AuthSession>.Ok(response with { User = UserResponse.From(user) });
     }
 
-    public async Task<ServiceResult<AuthResponse>> LoginAsync(LoginRequest request, CancellationToken ct = default)
+    public async Task<ServiceResult<AuthSession>> LoginAsync(LoginRequest request, CancellationToken ct = default)
     {
         var user = await users.GetByEmailAsync(Normalize(request.Email), ct);
         if (user is null)
         {
             hasher.VerifyHashedPassword(null!, DummyHash.Value, request.Password);
-            return ServiceResult<AuthResponse>.Fail(ServiceError.Unauthorized, InvalidCredentials);
+            return ServiceResult<AuthSession>.Fail(ServiceError.Unauthorized, InvalidCredentials);
         }
 
         var verification = hasher.VerifyHashedPassword(user, user.PasswordHash, request.Password);
         if (verification == PasswordVerificationResult.Failed)
-            return ServiceResult<AuthResponse>.Fail(ServiceError.Unauthorized, InvalidCredentials);
+            return ServiceResult<AuthSession>.Fail(ServiceError.Unauthorized, InvalidCredentials);
         if (verification == PasswordVerificationResult.SuccessRehashNeeded)
             user.PasswordHash = hasher.HashPassword(user, request.Password);
         if (user.Role != UserRole.Admin && adminOptions.Value.IsAdminEmail(user.Email))
@@ -94,30 +95,35 @@ public class AuthService(
         user.LastLoginAt = clock.GetUtcNow();
         var response = await IssueTokensAsync(user, ct);
         await users.SaveChangesAsync(ct);
-        return ServiceResult<AuthResponse>.Ok(response);
+        return ServiceResult<AuthSession>.Ok(response);
     }
 
-    public async Task<ServiceResult<AuthResponse>> RefreshAsync(string refreshToken, CancellationToken ct = default)
+    public async Task<ServiceResult<AuthSession>> RefreshAsync(string refreshToken, CancellationToken ct = default)
     {
         var now = clock.GetUtcNow();
         var stored = await users.GetRefreshTokenAsync(tokens.Hash(refreshToken), ct);
         if (stored?.User is null)
-            return ServiceResult<AuthResponse>.Fail(ServiceError.Unauthorized, InvalidRefreshToken);
+            return ServiceResult<AuthSession>.Fail(ServiceError.Unauthorized, InvalidRefreshToken);
 
-        if (stored.RevokedAt is not null)
+        if (stored.RevokedAt is { } revokedAt)
         {
+            // Ką tik rotuotas žetonas – greičiausiai lygiagreti užklausa (kelios kortelės dalijasi slapuku).
+            // Naujas slapukas jau nustatytas kitu atsakymu, todėl tik atmetame, sesijų neatšaukdami.
+            if (now - revokedAt <= TimeSpan.FromSeconds(cookieOptions.Value.RefreshReuseGraceSeconds))
+                return ServiceResult<AuthSession>.Fail(ServiceError.Unauthorized, InvalidRefreshToken);
+
             // Jau panaudotas (rotuotas) žetonas pateiktas dar kartą – galimai pavogtas. Uždarome visas sesijas.
             logger.LogWarning("Pakartotinai panaudotas atšauktas atnaujinimo žetonas, vartotojas {UserId}", stored.UserId);
             await users.RevokeAllRefreshTokensAsync(stored.UserId, now, ct);
-            return ServiceResult<AuthResponse>.Fail(ServiceError.Unauthorized, InvalidRefreshToken);
+            return ServiceResult<AuthSession>.Fail(ServiceError.Unauthorized, InvalidRefreshToken);
         }
         if (!stored.IsActive(now))
-            return ServiceResult<AuthResponse>.Fail(ServiceError.Unauthorized, InvalidRefreshToken);
+            return ServiceResult<AuthSession>.Fail(ServiceError.Unauthorized, InvalidRefreshToken);
 
         stored.RevokedAt = now;
         var response = await IssueTokensAsync(stored.User, ct);
         await users.SaveChangesAsync(ct);
-        return ServiceResult<AuthResponse>.Ok(response);
+        return ServiceResult<AuthSession>.Ok(response);
     }
 
     public async Task LogoutAsync(string refreshToken, CancellationToken ct = default)
@@ -204,24 +210,24 @@ public class AuthService(
         return ServiceResult<UserResponse>.Ok(UserResponse.From(user));
     }
 
-    public async Task<ServiceResult<AuthResponse>> ChangePasswordAsync(Guid userId, ChangePasswordRequest request, CancellationToken ct = default)
+    public async Task<ServiceResult<AuthSession>> ChangePasswordAsync(Guid userId, ChangePasswordRequest request, CancellationToken ct = default)
     {
         var user = await users.GetByIdAsync(userId, ct);
         if (user is null)
-            return ServiceResult<AuthResponse>.Fail(ServiceError.NotFound, "Vartotojas nerastas.");
+            return ServiceResult<AuthSession>.Fail(ServiceError.NotFound, "Vartotojas nerastas.");
 
         if (hasher.VerifyHashedPassword(user, user.PasswordHash, request.CurrentPassword) == PasswordVerificationResult.Failed)
-            return ServiceResult<AuthResponse>.Fail(ServiceError.Validation, "Neteisingas dabartinis slaptažodis.");
+            return ServiceResult<AuthSession>.Fail(ServiceError.Validation, "Neteisingas dabartinis slaptažodis.");
 
         var now = clock.GetUtcNow();
         user.PasswordHash = hasher.HashPassword(user, request.NewPassword);
         await users.RevokeAllRefreshTokensAsync(user.Id, now, ct); // kiti įrenginiai atjungiami
         var response = await IssueTokensAsync(user, ct);           // šis įrenginys lieka prisijungęs
         await users.SaveChangesAsync(ct);
-        return ServiceResult<AuthResponse>.Ok(response);
+        return ServiceResult<AuthSession>.Ok(response);
     }
 
-    private async Task<AuthResponse> IssueTokensAsync(User user, CancellationToken ct)
+    private async Task<AuthSession> IssueTokensAsync(User user, CancellationToken ct)
     {
         var (accessToken, accessExpires) = tokens.CreateAccessToken(user);
         var (refreshToken, refreshHash) = tokens.CreateOpaqueToken();
@@ -235,7 +241,7 @@ public class AuthService(
             ExpiresAt = refreshExpires,
         }, ct);
 
-        return new AuthResponse(accessToken, accessExpires, refreshToken, refreshExpires, UserResponse.From(user));
+        return new AuthSession(accessToken, accessExpires, refreshToken, refreshExpires, UserResponse.From(user));
     }
 
     private static string Normalize(string emailAddress) => emailAddress.Trim().ToLowerInvariant();

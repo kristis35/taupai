@@ -16,12 +16,11 @@ export interface User {
   createdAt: string;
 }
 
-export interface AuthResponse {
-  accessToken: string;
-  accessTokenExpiresAt: string;
-  refreshToken: string;
-  refreshTokenExpiresAt: string;
+/** Atsakymas po login/register/refresh. Žetonai – tik HttpOnly slapukuose, ne čia. */
+export interface SessionResponse {
   user: User;
+  accessTokenExpiresAt: string;
+  refreshTokenExpiresAt: string;
 }
 
 export interface RegisterRequest {

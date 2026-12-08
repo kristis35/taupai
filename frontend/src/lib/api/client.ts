@@ -1,6 +1,5 @@
 import { env } from "@/lib/env";
-import { tokenStore } from "./tokens";
-import type { AuthResponse, ProblemDetails } from "./types";
+import type { ProblemDetails } from "./types";
 
 export class ApiError extends Error {
   constructor(
@@ -22,31 +21,39 @@ type Method = "GET" | "POST" | "PUT" | "PATCH" | "DELETE";
 export interface RequestOptions {
   method?: Method;
   body?: unknown;
-  /** false – nesiųsti Authorization antraštės (pvz. login/register). Numatytai true. */
+  /** false – gavus 401 nebandyti atnaujinti sesijos (pvz. login/register). Numatytai true. */
   auth?: boolean;
   signal?: AbortSignal;
   headers?: HeadersInit;
 }
 
 let refreshInFlight: Promise<boolean> | null = null;
+const sessionExpiredListeners = new Set<() => void>();
 
-/** Vienu metu vykdomas tik vienas atnaujinimas, kiti 401 atsakymai jo palaukia. */
-function refreshSession(): Promise<boolean> {
+/**
+ * Pranešama, kai prisijungimo reikalaujanti užklausa grąžina 401 net ir po sesijos atnaujinimo
+ * (sesija baigėsi ar atjungta kitame įrenginyje). Grąžina atsisakymo funkciją.
+ */
+export function onSessionExpired(listener: () => void): () => void {
+  sessionExpiredListeners.add(listener);
+  return () => {
+    sessionExpiredListeners.delete(listener);
+  };
+}
+
+/**
+ * Pratęsia sesiją: backend'as pagal HttpOnly atnaujinimo slapuką nustato naujus slapukus.
+ * Vienu metu vykdomas tik vienas atnaujinimas, kiti 401 atsakymai jo palaukia.
+ */
+export function refreshSession(): Promise<boolean> {
   refreshInFlight ??= (async () => {
-    const refreshToken = tokenStore.getRefreshToken();
-    if (!refreshToken) return false;
     try {
       const res = await fetch(`${env.apiUrl}/api/auth/refresh`, {
         method: "POST",
-        headers: { "Content-Type": "application/json", Accept: "application/json" },
-        body: JSON.stringify({ refreshToken }),
+        headers: { Accept: "application/json" },
+        credentials: "include",
       });
-      if (!res.ok) {
-        tokenStore.clear();
-        return false;
-      }
-      tokenStore.save((await res.json()) as AuthResponse);
-      return true;
+      return res.ok;
     } catch {
       return false;
     } finally {
@@ -56,31 +63,32 @@ function refreshSession(): Promise<boolean> {
   return refreshInFlight;
 }
 
-async function send(path: string, options: RequestOptions): Promise<Response> {
+function send(path: string, options: RequestOptions): Promise<Response> {
   const headers = new Headers(options.headers);
   headers.set("Accept", "application/json");
   if (options.body !== undefined) headers.set("Content-Type", "application/json");
-
-  const token = options.auth === false ? null : tokenStore.getAccessToken();
-  if (token) headers.set("Authorization", `Bearer ${token}`);
 
   return fetch(`${env.apiUrl}${path}`, {
     method: options.method ?? "GET",
     headers,
     body: options.body === undefined ? undefined : JSON.stringify(options.body),
+    credentials: "include", // sesija – HttpOnly slapukuose, JS žetonų nemato
     signal: options.signal,
   });
 }
 
 /**
- * Bendras API klientas: JSON, Bearer žetonas, automatinis sesijos atnaujinimas gavus 401,
+ * Bendras API klientas: JSON, sesijos slapukai, automatinis sesijos atnaujinimas gavus 401,
  * klaidos kaip {@link ApiError} su Problem Details turiniu.
  */
 export async function apiFetch<T = void>(path: string, options: RequestOptions = {}): Promise<T> {
   let res = await send(path, options);
 
-  if (res.status === 401 && options.auth !== false && tokenStore.getRefreshToken()) {
-    if (await refreshSession()) res = await send(path, options);
+  if (res.status === 401 && options.auth !== false) {
+    // Kartojame net ir nepavykus atnaujinti: kita kortelė galėjo ką tik nustatyti naujus slapukus.
+    await refreshSession();
+    res = await send(path, options);
+    if (res.status === 401) sessionExpiredListeners.forEach((listener) => listener());
   }
 
   if (!res.ok) {

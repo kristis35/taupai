@@ -42,8 +42,8 @@ dotnet run --project src/SaskaituAgentas.Api
 ```
 
 - API: <http://localhost:5109>
-- Swagger UI: <http://localhost:5109/swagger> (OpenAPI schema – `/openapi/v1.json`). Mygtuku „Authorize“ įveskite
-  `accessToken` iš `/api/auth/login`.
+- Swagger UI: <http://localhost:5109/swagger> (OpenAPI schema – `/openapi/v1.json`). Prisijunkite per
+  `POST /api/auth/login` – sesijos slapukas toliau siunčiamas automatiškai.
 - Užklausų pavyzdžiai – `src/SaskaituAgentas.Api/SaskaituAgentas.Api.http`.
 
 `Development` aplinkoje migracijos pritaikomos automatiškai paleidžiant (`Database:MigrateOnStartup`).
@@ -62,6 +62,9 @@ vietoje `:`. Šablonas – [`.env.example`](.env.example).
 | `Cors__AllowedOrigins` | Frontend kilmės, atskirtos kableliais |
 | `PasswordReset__ResetUrl` | Frontend puslapis, į kurį veda atkūrimo laiško nuoroda |
 | `Swagger__Enabled` | Įjungti Swagger UI ne Development aplinkoje |
+| `SessionCookies__Secure` | Slapukų `Secure` atributas (numatytai `true`; `Development` – `false`) |
+| `SessionCookies__SameSite` | `Lax` (numatytai), `Strict` arba `None` (tik su `Secure=true`) |
+| `SessionCookies__Domain` | Slapukų domenas; tuščias – tik API serveris (rekomenduojama) |
 | `Admin__Emails` | El. paštai (per kablelį), kurie registruojantis / prisijungiant gauna `Admin` vaidmenį |
 | `RateLimiting__AuthPermitsPerMinute` | `/api/auth/*` užklausų limitas vienam IP (numatytai 20/min) |
 
@@ -81,10 +84,20 @@ Atsakymas – JSON (`status`, `checks`); nesveikas – HTTP 503.
 
 - Registracija sukuria vartotoją **ir jo namų ūkį** (vartotojas tampa `Owner`). Vienas vartotojas – vienas namų ūkis.
 - Slaptažodžiai maišomi `PasswordHasher` (PBKDF2). Minimalus ilgis – 8 simboliai.
-- Prisijungus grąžinamas trumpalaikis **JWT prieigos žetonas** (`Authorization: Bearer ...`) ir ilgalaikis
-  **atnaujinimo žetonas**. DB saugomos tik atnaujinimo / atkūrimo žetonų SHA-256 maišos.
-- `refresh` rotuoja žetoną; pakartotinai pateikus jau panaudotą žetoną atšaukiamos visos vartotojo sesijos.
-- `logout` atšaukia atnaujinimo žetoną; prieigos žetonas galioja iki savo pabaigos (≤ 15 min).
+- **Sesija – HttpOnly slapukuose** (JavaScript'ui nepasiekiami, todėl XSS negali pavogti žetonų):
+  - `sa_access` – trumpalaikis JWT prieigos žetonas (15 min.), `Path=/`;
+  - `sa_refresh` – ilgalaikis atnaujinimo žetonas (30 d.), `Path=/api/auth` (į kitus maršrutus nesiunčiamas).
+
+  Abu `HttpOnly`, `SameSite=Lax`, `Secure` (išskyrus `Development` per `http://`). Atsakymų turinyje žetonų nėra –
+  `login`/`register`/`refresh` grąžina tik vartotoją ir galiojimo laikus. DB saugomos tik atnaujinimo / atkūrimo
+  žetonų SHA-256 maišos.
+- **CSRF**: `SameSite=Lax` + keičiančios užklausos (POST/PUT/PATCH/DELETE) su svetima `Origin` antrašte atmetamos
+  (403); leidžiamos tik `Cors__AllowedOrigins` kilmės ir pats API.
+- Frontend'as ir API turi būti toje pačioje svetainėje (pvz. `localhost:3000` ir `localhost:5109`, arba
+  `saskaituagentas.lt` ir `api.saskaituagentas.lt`), kitaip naršyklė `SameSite=Lax` slapukų nesiųs.
+- `refresh` rotuoja žetoną; pakartotinai pateikus jau panaudotą žetoną atšaukiamos visos vartotojo sesijos
+  (išskyrus per pirmas 30 s po rotacijos – tai lygiagrečios užklausos iš kelių kortelių, ne vagystė).
+- `logout` atšaukia atnaujinimo žetoną ir ištrina slapukus.
 - `forgot-password` visada grąžina 202 (neatskleidžia, ar paskyra yra). Nuoroda galioja 60 min., vienkartinė;
   pakeitus slaptažodį atjungiamos visos sesijos. **Laiškai kol kas tik rašomi į žurnalą** (`LoggingEmailSender`) –
   tikras siuntėjas bus prijungtas vėliau.
@@ -119,10 +132,10 @@ dotnet ef database update -p src/SaskaituAgentas.Api
 
 | Metodas | Kelias | Aprašymas |
 |---------|--------|-----------|
-| POST | `/api/auth/register` | Registracija (+ namų ūkis), grąžina žetonus |
+| POST | `/api/auth/register` | Registracija (+ namų ūkis), nustato sesijos slapukus |
 | POST | `/api/auth/login` | Prisijungimas |
-| POST | `/api/auth/refresh` | Naujas prieigos žetonas |
-| POST | `/api/auth/logout` | Atsijungimas |
+| POST | `/api/auth/refresh` | Pratęsia sesiją pagal `sa_refresh` slapuką |
+| POST | `/api/auth/logout` | Atsijungimas, ištrina slapukus |
 | POST | `/api/auth/forgot-password` | Slaptažodžio atkūrimo nuoroda |
 | POST | `/api/auth/reset-password` | Naujas slaptažodis pagal nuorodos žetoną |
 | GET | `/api/auth/me` | Prisijungęs vartotojas 🔒 |
@@ -137,7 +150,7 @@ dotnet ef database update -p src/SaskaituAgentas.Api
 | GET | `/api/admin/users?search=&skip=&take=` | Vartotojų sąrašas 🔒 `Admin` |
 | PUT | `/api/admin/users/{id}/role` | Vartotojo vaidmuo (`Customer` / `Admin`) 🔒 `Admin` |
 
-🔒 – reikia `Authorization: Bearer <accessToken>`. Klaidos grąžinamos kaip Problem Details (RFC 9457).
+🔒 – reikia sesijos slapuko `sa_access` (arba `Authorization: Bearer <JWT>`). Klaidos grąžinamos kaip Problem Details (RFC 9457).
 
 Sutarčių kategorijos: `Electricity`, `Mobile`, `Internet`, `Tv`, `Subscription`.
 

@@ -41,3 +41,32 @@ public class PasswordResetSettings
 
     [Range(5, 1440)] public int TokenMinutes { get; set; } = 60;
 }
+
+/// <summary>Sesijos slapukų (HttpOnly) nustatymai. Žetonai naršyklės JavaScript'ui nepasiekiami.</summary>
+public class SessionCookieSettings
+{
+    public const string Section = "SessionCookies";
+
+    /// <summary>Prieigos JWT slapukas; siunčiamas su visomis API užklausomis (<c>Path=/</c>).</summary>
+    [Required, RegularExpression("^[A-Za-z0-9_-]+$")] public string AccessCookieName { get; set; } = "sa_access";
+
+    /// <summary>Atnaujinimo žetono slapukas; siunčiamas tik į <see cref="RefreshCookiePath"/>.</summary>
+    [Required, RegularExpression("^[A-Za-z0-9_-]+$")] public string RefreshCookieName { get; set; } = "sa_refresh";
+
+    [Required] public string RefreshCookiePath { get; set; } = "/api/auth";
+
+    /// <summary>Slapuko domenas (pvz. <c>.saskaituagentas.lt</c>). Tuščias – tik API serveris (rekomenduojama).</summary>
+    public string? Domain { get; set; }
+
+    /// <summary>Secure atributas. Produkcijoje visada <c>true</c>; per HTTP vietoje galima išjungti.</summary>
+    public bool Secure { get; set; } = true;
+
+    /// <summary>Lax – slapukai nesiunčiami su kitų svetainių POST užklausomis (CSRF apsauga).</summary>
+    public SameSiteMode SameSite { get; set; } = SameSiteMode.Lax;
+
+    /// <summary>
+    /// Laikas, per kurį jau rotuotas atnaujinimo žetonas, pateiktas dar kartą, laikomas lygiagrečia užklausa
+    /// (pvz. kelios kortelės), o ne vagyste – sesijos neatšaukiamos.
+    /// </summary>
+    [Range(0, 300)] public int RefreshReuseGraceSeconds { get; set; } = 30;
+}
