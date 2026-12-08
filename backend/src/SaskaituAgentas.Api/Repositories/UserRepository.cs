@@ -25,7 +25,7 @@ public class UserRepository(AppDbContext db) : IUserRepository
         var query = db.Users.AsNoTracking();
         if (!string.IsNullOrWhiteSpace(search))
         {
-            var pattern = $"%{EscapeLike(search.Trim())}%";
+            var pattern = LikePattern.Contains(search);
             query = query.Where(u => EF.Functions.ILike(u.Email, pattern) || EF.Functions.ILike(u.FullName, pattern));
         }
 
@@ -38,9 +38,6 @@ public class UserRepository(AppDbContext db) : IUserRepository
             .ToListAsync(ct);
         return (items, total);
     }
-
-    private static string EscapeLike(string value) =>
-        value.Replace(@"\", @"\\").Replace("%", @"\%").Replace("_", @"\_");
 
     public Task<RefreshToken?> GetRefreshTokenAsync(string tokenHash, CancellationToken ct = default) =>
         db.RefreshTokens.Include(t => t.User).FirstOrDefaultAsync(t => t.TokenHash == tokenHash, ct);

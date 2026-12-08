@@ -21,4 +21,5 @@ public class Household
 
     public List<User> Members { get; set; } = [];
     public List<Contract> Contracts { get; set; } = [];
+    public List<Document> Documents { get; set; } = [];
 }

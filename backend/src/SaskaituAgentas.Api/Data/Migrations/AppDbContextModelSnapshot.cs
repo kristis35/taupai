@@ -35,6 +35,11 @@ namespace SaskaituAgentas.Api.Data.Migrations
                         .HasColumnType("character varying(32)")
                         .HasColumnName("category");
 
+                    b.Property<string>("ContractNumber")
+                        .HasMaxLength(100)
+                        .HasColumnType("character varying(100)")
+                        .HasColumnName("contract_number");
+
                     b.Property<DateTimeOffset>("CreatedAt")
                         .HasColumnType("timestamp with time zone")
                         .HasColumnName("created_at");
@@ -52,10 +57,19 @@ namespace SaskaituAgentas.Api.Data.Migrations
                         .HasColumnType("numeric(10,2)")
                         .HasColumnName("monthly_cost");
 
+                    b.Property<string>("Notes")
+                        .HasMaxLength(2000)
+                        .HasColumnType("character varying(2000)")
+                        .HasColumnName("notes");
+
                     b.Property<string>("PlanName")
                         .HasMaxLength(200)
                         .HasColumnType("character varying(200)")
                         .HasColumnName("plan_name");
+
+                    b.Property<Guid?>("ProviderId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("provider_id");
 
                     b.Property<string>("ProviderName")
                         .IsRequired()
@@ -80,7 +94,84 @@ namespace SaskaituAgentas.Api.Data.Migrations
                     b.HasIndex("HouseholdId")
                         .HasDatabaseName("ix_contracts_household_id");
 
+                    b.HasIndex("ProviderId")
+                        .HasDatabaseName("ix_contracts_provider_id");
+
                     b.ToTable("contracts", (string)null);
+                });
+
+            modelBuilder.Entity("SaskaituAgentas.Api.Models.Document", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<string>("ContentType")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("character varying(100)")
+                        .HasColumnName("content_type");
+
+                    b.Property<Guid?>("ContractId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("contract_id");
+
+                    b.Property<DateTimeOffset>("CreatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("created_at");
+
+                    b.Property<string>("FileName")
+                        .IsRequired()
+                        .HasMaxLength(255)
+                        .HasColumnType("character varying(255)")
+                        .HasColumnName("file_name");
+
+                    b.Property<Guid>("HouseholdId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("household_id");
+
+                    b.Property<long>("SizeBytes")
+                        .HasColumnType("bigint")
+                        .HasColumnName("size_bytes");
+
+                    b.Property<string>("StorageKey")
+                        .IsRequired()
+                        .HasMaxLength(500)
+                        .HasColumnType("character varying(500)")
+                        .HasColumnName("storage_key");
+
+                    b.Property<string>("Type")
+                        .IsRequired()
+                        .HasMaxLength(32)
+                        .HasColumnType("character varying(32)")
+                        .HasColumnName("type");
+
+                    b.Property<DateTimeOffset>("UpdatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("updated_at");
+
+                    b.Property<Guid?>("UploadedByUserId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("uploaded_by_user_id");
+
+                    b.HasKey("Id")
+                        .HasName("pk_documents");
+
+                    b.HasIndex("ContractId")
+                        .HasDatabaseName("ix_documents_contract_id");
+
+                    b.HasIndex("HouseholdId")
+                        .HasDatabaseName("ix_documents_household_id");
+
+                    b.HasIndex("StorageKey")
+                        .IsUnique()
+                        .HasDatabaseName("ix_documents_storage_key");
+
+                    b.HasIndex("UploadedByUserId")
+                        .HasDatabaseName("ix_documents_uploaded_by_user_id");
+
+                    b.ToTable("documents", (string)null);
                 });
 
             modelBuilder.Entity("SaskaituAgentas.Api.Models.Household", b =>
@@ -163,6 +254,183 @@ namespace SaskaituAgentas.Api.Data.Migrations
                         .HasDatabaseName("ix_password_reset_tokens_user_id");
 
                     b.ToTable("password_reset_tokens", (string)null);
+                });
+
+            modelBuilder.Entity("SaskaituAgentas.Api.Models.Provider", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.PrimitiveCollection<string[]>("Categories")
+                        .IsRequired()
+                        .HasColumnType("text[]")
+                        .HasColumnName("categories");
+
+                    b.Property<DateTimeOffset>("CreatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("created_at");
+
+                    b.Property<bool>("IsActive")
+                        .HasColumnType("boolean")
+                        .HasColumnName("is_active");
+
+                    b.Property<string>("Name")
+                        .IsRequired()
+                        .HasMaxLength(200)
+                        .HasColumnType("character varying(200)")
+                        .HasColumnName("name");
+
+                    b.Property<DateTimeOffset>("UpdatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("updated_at");
+
+                    b.Property<string>("Website")
+                        .HasMaxLength(300)
+                        .HasColumnType("character varying(300)")
+                        .HasColumnName("website");
+
+                    b.HasKey("Id")
+                        .HasName("pk_providers");
+
+                    b.HasIndex("Name")
+                        .IsUnique()
+                        .HasDatabaseName("ix_providers_name");
+
+                    b.ToTable("providers", (string)null);
+
+                    b.HasData(
+                        new
+                        {
+                            Id = new Guid("0193a000-0000-7000-8000-000000000001"),
+                            Categories = new[] { "Electricity" },
+                            CreatedAt = new DateTimeOffset(new DateTime(2026, 12, 8, 0, 0, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0)),
+                            IsActive = true,
+                            Name = "Ignitis",
+                            UpdatedAt = new DateTimeOffset(new DateTime(2026, 12, 8, 0, 0, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0)),
+                            Website = "https://ignitis.lt"
+                        },
+                        new
+                        {
+                            Id = new Guid("0193a000-0000-7000-8000-000000000002"),
+                            Categories = new[] { "Electricity" },
+                            CreatedAt = new DateTimeOffset(new DateTime(2026, 12, 8, 0, 0, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0)),
+                            IsActive = true,
+                            Name = "Elektrum Lietuva",
+                            UpdatedAt = new DateTimeOffset(new DateTime(2026, 12, 8, 0, 0, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0)),
+                            Website = "https://elektrum.lt"
+                        },
+                        new
+                        {
+                            Id = new Guid("0193a000-0000-7000-8000-000000000003"),
+                            Categories = new[] { "Electricity" },
+                            CreatedAt = new DateTimeOffset(new DateTime(2026, 12, 8, 0, 0, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0)),
+                            IsActive = true,
+                            Name = "Enefit",
+                            UpdatedAt = new DateTimeOffset(new DateTime(2026, 12, 8, 0, 0, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0)),
+                            Website = "https://enefit.lt"
+                        },
+                        new
+                        {
+                            Id = new Guid("0193a000-0000-7000-8000-000000000004"),
+                            Categories = new[] { "Electricity" },
+                            CreatedAt = new DateTimeOffset(new DateTime(2026, 12, 8, 0, 0, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0)),
+                            IsActive = true,
+                            Name = "Perlas Energija",
+                            UpdatedAt = new DateTimeOffset(new DateTime(2026, 12, 8, 0, 0, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0)),
+                            Website = "https://perlasenergija.lt"
+                        },
+                        new
+                        {
+                            Id = new Guid("0193a000-0000-7000-8000-000000000005"),
+                            Categories = new[] { "Mobile", "Internet", "Tv" },
+                            CreatedAt = new DateTimeOffset(new DateTime(2026, 12, 8, 0, 0, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0)),
+                            IsActive = true,
+                            Name = "Telia",
+                            UpdatedAt = new DateTimeOffset(new DateTime(2026, 12, 8, 0, 0, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0)),
+                            Website = "https://telia.lt"
+                        },
+                        new
+                        {
+                            Id = new Guid("0193a000-0000-7000-8000-000000000006"),
+                            Categories = new[] { "Mobile", "Internet", "Tv" },
+                            CreatedAt = new DateTimeOffset(new DateTime(2026, 12, 8, 0, 0, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0)),
+                            IsActive = true,
+                            Name = "Bitė",
+                            UpdatedAt = new DateTimeOffset(new DateTime(2026, 12, 8, 0, 0, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0)),
+                            Website = "https://bite.lt"
+                        },
+                        new
+                        {
+                            Id = new Guid("0193a000-0000-7000-8000-000000000007"),
+                            Categories = new[] { "Mobile", "Internet" },
+                            CreatedAt = new DateTimeOffset(new DateTime(2026, 12, 8, 0, 0, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0)),
+                            IsActive = true,
+                            Name = "Tele2",
+                            UpdatedAt = new DateTimeOffset(new DateTime(2026, 12, 8, 0, 0, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0)),
+                            Website = "https://tele2.lt"
+                        },
+                        new
+                        {
+                            Id = new Guid("0193a000-0000-7000-8000-000000000008"),
+                            Categories = new[] { "Mobile" },
+                            CreatedAt = new DateTimeOffset(new DateTime(2026, 12, 8, 0, 0, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0)),
+                            IsActive = true,
+                            Name = "Pildyk",
+                            UpdatedAt = new DateTimeOffset(new DateTime(2026, 12, 8, 0, 0, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0)),
+                            Website = "https://pildyk.lt"
+                        },
+                        new
+                        {
+                            Id = new Guid("0193a000-0000-7000-8000-000000000009"),
+                            Categories = new[] { "Internet", "Tv" },
+                            CreatedAt = new DateTimeOffset(new DateTime(2026, 12, 8, 0, 0, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0)),
+                            IsActive = true,
+                            Name = "Cgates",
+                            UpdatedAt = new DateTimeOffset(new DateTime(2026, 12, 8, 0, 0, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0)),
+                            Website = "https://cgates.lt"
+                        },
+                        new
+                        {
+                            Id = new Guid("0193a000-0000-7000-8000-00000000000a"),
+                            Categories = new[] { "Internet", "Tv" },
+                            CreatedAt = new DateTimeOffset(new DateTime(2026, 12, 8, 0, 0, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0)),
+                            IsActive = true,
+                            Name = "Init",
+                            UpdatedAt = new DateTimeOffset(new DateTime(2026, 12, 8, 0, 0, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0)),
+                            Website = "https://init.lt"
+                        },
+                        new
+                        {
+                            Id = new Guid("0193a000-0000-7000-8000-00000000000b"),
+                            Categories = new[] { "Tv", "Subscription" },
+                            CreatedAt = new DateTimeOffset(new DateTime(2026, 12, 8, 0, 0, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0)),
+                            IsActive = true,
+                            Name = "Go3",
+                            UpdatedAt = new DateTimeOffset(new DateTime(2026, 12, 8, 0, 0, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0)),
+                            Website = "https://go3.lt"
+                        },
+                        new
+                        {
+                            Id = new Guid("0193a000-0000-7000-8000-00000000000c"),
+                            Categories = new[] { "Subscription" },
+                            CreatedAt = new DateTimeOffset(new DateTime(2026, 12, 8, 0, 0, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0)),
+                            IsActive = true,
+                            Name = "Netflix",
+                            UpdatedAt = new DateTimeOffset(new DateTime(2026, 12, 8, 0, 0, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0)),
+                            Website = "https://netflix.com"
+                        },
+                        new
+                        {
+                            Id = new Guid("0193a000-0000-7000-8000-00000000000d"),
+                            Categories = new[] { "Subscription" },
+                            CreatedAt = new DateTimeOffset(new DateTime(2026, 12, 8, 0, 0, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0)),
+                            IsActive = true,
+                            Name = "Spotify",
+                            UpdatedAt = new DateTimeOffset(new DateTime(2026, 12, 8, 0, 0, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0)),
+                            Website = "https://spotify.com"
+                        });
                 });
 
             modelBuilder.Entity("SaskaituAgentas.Api.Models.RefreshToken", b =>
@@ -282,7 +550,43 @@ namespace SaskaituAgentas.Api.Data.Migrations
                         .IsRequired()
                         .HasConstraintName("fk_contracts_households_household_id");
 
+                    b.HasOne("SaskaituAgentas.Api.Models.Provider", "Provider")
+                        .WithMany("Contracts")
+                        .HasForeignKey("ProviderId")
+                        .OnDelete(DeleteBehavior.SetNull)
+                        .HasConstraintName("fk_contracts_providers_provider_id");
+
                     b.Navigation("Household");
+
+                    b.Navigation("Provider");
+                });
+
+            modelBuilder.Entity("SaskaituAgentas.Api.Models.Document", b =>
+                {
+                    b.HasOne("SaskaituAgentas.Api.Models.Contract", "Contract")
+                        .WithMany("Documents")
+                        .HasForeignKey("ContractId")
+                        .OnDelete(DeleteBehavior.SetNull)
+                        .HasConstraintName("fk_documents_contracts_contract_id");
+
+                    b.HasOne("SaskaituAgentas.Api.Models.Household", "Household")
+                        .WithMany("Documents")
+                        .HasForeignKey("HouseholdId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired()
+                        .HasConstraintName("fk_documents_households_household_id");
+
+                    b.HasOne("SaskaituAgentas.Api.Models.User", "UploadedByUser")
+                        .WithMany()
+                        .HasForeignKey("UploadedByUserId")
+                        .OnDelete(DeleteBehavior.SetNull)
+                        .HasConstraintName("fk_documents_users_uploaded_by_user_id");
+
+                    b.Navigation("Contract");
+
+                    b.Navigation("Household");
+
+                    b.Navigation("UploadedByUser");
                 });
 
             modelBuilder.Entity("SaskaituAgentas.Api.Models.PasswordResetToken", b =>
@@ -321,11 +625,23 @@ namespace SaskaituAgentas.Api.Data.Migrations
                     b.Navigation("Household");
                 });
 
+            modelBuilder.Entity("SaskaituAgentas.Api.Models.Contract", b =>
+                {
+                    b.Navigation("Documents");
+                });
+
             modelBuilder.Entity("SaskaituAgentas.Api.Models.Household", b =>
                 {
                     b.Navigation("Contracts");
 
+                    b.Navigation("Documents");
+
                     b.Navigation("Members");
+                });
+
+            modelBuilder.Entity("SaskaituAgentas.Api.Models.Provider", b =>
+                {
+                    b.Navigation("Contracts");
                 });
 
             modelBuilder.Entity("SaskaituAgentas.Api.Models.User", b =>

@@ -95,17 +95,72 @@ export interface AdminUserList {
 
 export type ContractCategory = "Electricity" | "Mobile" | "Internet" | "Tv" | "Subscription";
 
+/** Apskaičiuojama backend'e pagal pabaigos datą ir namų ūkio `renewalReminderDays`. */
+export type ContractStatus = "Active" | "ExpiringSoon" | "Expired";
+
+export interface Provider {
+  id: string;
+  name: string;
+  categories: ContractCategory[];
+  website: string | null;
+}
+
 export interface Contract {
   id: string;
   householdId: string;
   category: ContractCategory;
+  /** Teikėjas iš katalogo; null – įvestas laisvu tekstu. */
+  providerId: string | null;
   providerName: string;
   planName: string | null;
+  contractNumber: string | null;
   monthlyCost: number;
+  /** ISO data (YYYY-MM-DD). */
   startDate: string | null;
   endDate: string | null;
+  notes: string | null;
+  status: ContractStatus;
+  /** Dienų iki pabaigos (neigiama – pasibaigė); null – neterminuota. */
+  daysUntilEnd: number | null;
+  documentCount: number;
   createdAt: string;
   updatedAt: string;
+}
+
+export type DocumentType = "Bill" | "Contract" | "Other";
+
+export interface ContractDocument {
+  id: string;
+  contractId: string | null;
+  type: DocumentType;
+  fileName: string;
+  contentType: string;
+  sizeBytes: number;
+  createdAt: string;
+}
+
+export interface ContractDetail {
+  contract: Contract;
+  provider: Provider | null;
+  documents: ContractDocument[];
+}
+
+/** Teikėjas – `providerId` (iš katalogo) arba `providerName` (laisvas tekstas). */
+export interface UpsertContractRequest {
+  category: ContractCategory;
+  providerId?: string | null;
+  providerName?: string | null;
+  planName?: string | null;
+  contractNumber?: string | null;
+  monthlyCost: number;
+  startDate?: string | null;
+  endDate?: string | null;
+  notes?: string | null;
+}
+
+export interface ContractListParams {
+  category?: ContractCategory;
+  search?: string;
 }
 
 /** RFC 9457 Problem Details – visų API klaidų formatas. */

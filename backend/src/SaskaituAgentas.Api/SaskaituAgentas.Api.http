@@ -27,14 +27,36 @@ GET {{host}}/api/auth/me
 
 ###
 
+# @name createContract
 POST {{host}}/api/households/{{householdId}}/contracts
 Content-Type: application/json
 
-{ "category": "Mobile", "providerName": "Telia", "planName": "Neribota", "monthlyCost": 22.00, "endDate": "2027-03-31" }
+{ "category": "Mobile", "providerId": "0193a000-0000-7000-8000-000000000005", "planName": "Neribota", "contractNumber": "T-123", "monthlyCost": 22.00, "endDate": "2027-03-31" }
+
+###
+
+# Teikėjo kataloge nėra – nurodomas pavadinimas
+POST {{host}}/api/households/{{householdId}}/contracts
+Content-Type: application/json
+
+{ "category": "Electricity", "providerName": "Mano tiekėjas", "monthlyCost": 67.00 }
+
+###
+
+GET {{host}}/api/providers?category=Mobile
 
 ###
 
 GET {{host}}/api/households/{{householdId}}/contracts
+
+###
+
+GET {{host}}/api/households/{{householdId}}/contracts?category=Mobile&search=neri
+
+###
+
+@contractId = {{createContract.response.body.$.id}}
+GET {{host}}/api/households/{{householdId}}/contracts/{{contractId}}
 
 ###
 

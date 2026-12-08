@@ -39,6 +39,7 @@ builder.Services.AddSingleton(corsSettings);
 // Repositories
 builder.Services.AddScoped<IHouseholdRepository, HouseholdRepository>();
 builder.Services.AddScoped<IContractRepository, ContractRepository>();
+builder.Services.AddScoped<IProviderRepository, ProviderRepository>();
 builder.Services.AddScoped<IUserRepository, UserRepository>();
 
 // Services
@@ -50,6 +51,7 @@ builder.Services.AddSingleton<IEmailSender, LoggingEmailSender>();
 builder.Services.AddScoped<IAuthService, AuthService>();
 builder.Services.AddScoped<IHouseholdService, HouseholdService>();
 builder.Services.AddScoped<IContractService, ContractService>();
+builder.Services.AddScoped<IProviderService, ProviderService>();
 builder.Services.AddScoped<IAdminService, AdminService>();
 
 // Autentifikacija: JWT iš HttpOnly sesijos slapuko (Authorization: Bearer antraštė, jei yra, turi pirmenybę)

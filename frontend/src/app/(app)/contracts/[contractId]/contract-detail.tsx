@@ -1,0 +1,192 @@
+"use client";
+
+import Link from "next/link";
+import { useRouter } from "next/navigation";
+import { useState } from "react";
+import { ArrowLeft, ExternalLink, FileText, Pencil, Trash2 } from "lucide-react";
+
+import { useAuth } from "@/components/auth/auth-provider";
+import { ContractStatusBadge } from "@/components/contracts/status-badge";
+import { Alert } from "@/components/ui/alert";
+import { Button } from "@/components/ui/button";
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import { contractsApi } from "@/lib/api";
+import {
+  CATEGORY_LABELS,
+  DOCUMENT_TYPE_LABELS,
+  describeEnd,
+  formatDate,
+  formatDateTime,
+  formatFileSize,
+  formatMoney,
+} from "@/lib/contracts/format";
+import { errorMessage } from "@/lib/errors";
+import { ContractNotFound } from "./contract-not-found";
+import { useContract } from "./use-contract";
+
+export function ContractDetailView({ contractId }: { contractId: string }) {
+  const { user } = useAuth();
+  const router = useRouter();
+  const state = useContract(contractId);
+  const [deleting, setDeleting] = useState(false);
+  const [deleteError, setDeleteError] = useState<string | null>(null);
+
+  if (state.kind === "loading") return <p className="text-muted-foreground">Kraunama…</p>;
+  if (state.kind === "notFound") return <ContractNotFound />;
+  if (state.kind === "error") return <Alert variant="destructive">{state.message}</Alert>;
+
+  const { contract, provider, documents } = state.detail;
+
+  async function onDelete() {
+    if (!user) return;
+    if (!window.confirm(`Ar tikrai norite ištrinti sutartį su ${contract.providerName}?`)) return;
+    setDeleting(true);
+    setDeleteError(null);
+    try {
+      await contractsApi.delete(user.householdId, contract.id);
+      router.push("/contracts");
+    } catch (e) {
+      setDeleteError(errorMessage(e, "Nepavyko ištrinti sutarties."));
+      setDeleting(false);
+    }
+  }
+
+  return (
+    <div className="grid gap-6">
+      <div className="grid gap-2">
+        <Link
+          href="/contracts"
+          className="inline-flex w-fit items-center gap-1 text-sm text-muted-foreground hover:text-foreground"
+        >
+          <ArrowLeft className="size-4" />
+          Sutartys
+        </Link>
+        <div className="flex flex-wrap items-start justify-between gap-4">
+          <div className="grid gap-1">
+            <div className="flex flex-wrap items-center gap-3">
+              <h1 className="text-2xl font-semibold tracking-tight">{contract.providerName}</h1>
+              <ContractStatusBadge status={contract.status} />
+            </div>
+            <p className="text-muted-foreground">
+              {[CATEGORY_LABELS[contract.category], contract.planName].filter(Boolean).join(" · ")}
+            </p>
+          </div>
+          <div className="flex gap-2">
+            <Button asChild variant="outline">
+              <Link href={`/contracts/${contract.id}/edit`}>
+                <Pencil />
+                Redaguoti
+              </Link>
+            </Button>
+            <Button variant="outline" onClick={() => void onDelete()} disabled={deleting}>
+              <Trash2 />
+              {deleting ? "Trinama…" : "Ištrinti"}
+            </Button>
+          </div>
+        </div>
+      </div>
+
+      {deleteError && <Alert variant="destructive">{deleteError}</Alert>}
+
+      {contract.status !== "Active" && (
+        <Alert variant={contract.status === "Expired" ? "destructive" : "default"}>
+          {contract.status === "Expired"
+            ? "Sutarties terminas pasibaigė. Patikrinkite, ar ji pratęsta, ir atnaujinkite pabaigos datą."
+            : `${describeEnd(contract)} iki sutarties pabaigos – pats laikas palyginti pasiūlymus prieš ją pratęsiant.`}
+        </Alert>
+      )}
+
+      <div className="grid gap-4 sm:grid-cols-3">
+        <Tile label="Kaina per mėn." value={formatMoney(contract.monthlyCost)} />
+        <Tile label="Per metus" value={formatMoney(contract.monthlyCost * 12)} />
+        <Tile
+          label="Pabaiga"
+          value={contract.endDate ? formatDate(contract.endDate) : "Neterminuota"}
+          hint={contract.endDate ? describeEnd(contract) : undefined}
+        />
+      </div>
+
+      <Card>
+        <CardHeader>
+          <CardTitle>Sutarties duomenys</CardTitle>
+        </CardHeader>
+        <CardContent>
+          <dl className="grid gap-x-6 gap-y-4 text-sm sm:grid-cols-2">
+            <Field label="Paslauga">{CATEGORY_LABELS[contract.category]}</Field>
+            <Field label="Teikėjas">
+              {provider?.website ? (
+                <a
+                  href={provider.website}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="inline-flex items-center gap-1 hover:underline"
+                >
+                  {contract.providerName}
+                  <ExternalLink className="size-3.5" />
+                </a>
+              ) : (
+                contract.providerName
+              )}
+            </Field>
+            <Field label="Planas">{contract.planName}</Field>
+            <Field label="Sutarties nr.">{contract.contractNumber}</Field>
+            <Field label="Pradžios data">{contract.startDate}</Field>
+            <Field label="Pabaigos data">{contract.endDate}</Field>
+            <Field label="Pastabos" className="sm:col-span-2">
+              {contract.notes && <span className="whitespace-pre-line">{contract.notes}</span>}
+            </Field>
+            <Field label="Pridėta">{formatDateTime(contract.createdAt)}</Field>
+            <Field label="Atnaujinta">{formatDateTime(contract.updatedAt)}</Field>
+          </dl>
+        </CardContent>
+      </Card>
+
+      <Card>
+        <CardHeader>
+          <CardTitle>Dokumentai</CardTitle>
+          <CardDescription>Su šia sutartimi susietos sąskaitos ir sutarčių kopijos.</CardDescription>
+        </CardHeader>
+        <CardContent>
+          {documents.length === 0 ? (
+            <p className="text-sm text-muted-foreground">Dokumentų dar nėra.</p>
+          ) : (
+            <ul className="divide-y text-sm">
+              {documents.map((d) => (
+                <li key={d.id} className="flex items-center gap-3 py-2">
+                  <FileText className="size-4 shrink-0 text-muted-foreground" />
+                  <div className="min-w-0 flex-1">
+                    <div className="truncate font-medium">{d.fileName}</div>
+                    <div className="text-muted-foreground">
+                      {DOCUMENT_TYPE_LABELS[d.type]} · {formatFileSize(d.sizeBytes)} · {formatDateTime(d.createdAt)}
+                    </div>
+                  </div>
+                </li>
+              ))}
+            </ul>
+          )}
+        </CardContent>
+      </Card>
+    </div>
+  );
+}
+
+function Tile({ label, value, hint }: { label: string; value: string; hint?: string }) {
+  return (
+    <Card className="gap-1 py-4">
+      <CardContent className="grid gap-1">
+        <span className="text-sm text-muted-foreground">{label}</span>
+        <span className="text-2xl font-semibold tabular-nums">{value}</span>
+        {hint && <span className="text-xs text-muted-foreground">{hint}</span>}
+      </CardContent>
+    </Card>
+  );
+}
+
+function Field({ label, children, className }: { label: string; children: React.ReactNode; className?: string }) {
+  return (
+    <div className={className}>
+      <dt className="text-muted-foreground">{label}</dt>
+      <dd className="mt-0.5 font-medium">{children || "—"}</dd>
+    </div>
+  );
+}

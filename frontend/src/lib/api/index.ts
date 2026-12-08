@@ -2,6 +2,7 @@ export { api, apiFetch, ApiError, onSessionExpired, refreshSession } from "./cli
 export { authApi } from "./auth";
 export { householdsApi } from "./households";
 export { adminApi } from "./admin";
+export { contractsApi, providersApi } from "./contracts";
 export type * from "./types";
 
 import { api } from "./client";
