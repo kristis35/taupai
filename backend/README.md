@@ -19,7 +19,7 @@ backend/
     │   ├── Configurations/           # IEntityTypeConfiguration<T>
     │   ├── Migrations/               # EF Core migracijos
     │   └── DesignTimeDbContextFactory.cs
-    ├── Models/                       # domeno esybės (User, Household, Contract, žetonai)
+    ├── Models/                       # domeno esybės (User, Household, Provider, Contract, Document, žetonai)
     └── Dtos/                         # užklausų / atsakymų modeliai
 ```
 
@@ -144,8 +144,11 @@ dotnet ef database update -p src/SaskaituAgentas.Api
 | GET | `/api/households/me` | Savo namų ūkis 🔒 |
 | GET/PUT/DELETE | `/api/households/{id}` | Namų ūkis ir jo nustatymai (PUT, DELETE – tik `Owner`) 🔒 |
 | GET | `/api/households/{id}/members` | Namų ūkio nariai 🔒 |
-| GET/POST | `/api/households/{id}/contracts` | Namų ūkio sutartys 🔒 |
-| GET/PUT/DELETE | `/api/households/{id}/contracts/{contractId}` | Viena sutartis 🔒 |
+| GET | `/api/providers?category=` | Teikėjų katalogas (aktyvūs; pagal paslaugą) 🔒 |
+| GET | `/api/households/{id}/contracts?category=&search=` | Namų ūkio sutarčių sąrašas 🔒 |
+| POST | `/api/households/{id}/contracts` | Nauja sutartis 🔒 |
+| GET | `/api/households/{id}/contracts/{contractId}` | Detali peržiūra: `{ contract, provider, documents }` 🔒 |
+| PUT/DELETE | `/api/households/{id}/contracts/{contractId}` | Sutarties redagavimas / trynimas 🔒 |
 
 | GET | `/api/admin/users?search=&skip=&take=` | Vartotojų sąrašas 🔒 `Admin` |
 | PUT | `/api/admin/users/{id}/role` | Vartotojo vaidmuo (`Customer` / `Admin`) 🔒 `Admin` |
@@ -153,6 +156,19 @@ dotnet ef database update -p src/SaskaituAgentas.Api
 🔒 – reikia sesijos slapuko `sa_access` (arba `Authorization: Bearer <JWT>`). Klaidos grąžinamos kaip Problem Details (RFC 9457).
 
 Sutarčių kategorijos: `Electricity`, `Mobile`, `Internet`, `Tv`, `Subscription`.
+
+### Teikėjai, sutartys, dokumentai
+
+| Esybė | Lentelė | Esmė |
+|-------|---------|------|
+| `Provider` | `providers` | Bendras teikėjų katalogas: `name` (unikalus), `categories` (`text[]`), `website`, `isActive`. Pradiniai Lietuvos teikėjai įrašomi migracija (`ProviderSeed`). |
+| `Contract` | `contracts` | Namų ūkio sutartis: `category`, `providerId` (neprivalomas, `SET NULL`), `providerName`, `planName`, `contractNumber`, `monthlyCost`, `startDate`, `endDate`, `notes`. |
+| `Document` | `documents` | Įkeltas failas (`Bill` / `Contract` / `Other`): metaduomenys ir `storageKey`. Priklauso namų ūkiui (`CASCADE`), gali būti susietas su sutartimi (ištrynus sutartį – `SET NULL`). Įkėlimo API – vėliau. |
+
+- Sutarties teikėjas nurodomas `providerId` (iš `GET /api/providers`) **arba** laisvu tekstu `providerName`, jei teikėjo
+  kataloge nėra. Su `providerId` pavadinimas nukopijuojamas iš katalogo; teikėjas turi teikti nurodytą paslaugą (kitaip 400).
+- Atsakyme `status` (`Active` / `ExpiringSoon` / `Expired`) ir `daysUntilEnd` apskaičiuojami pagal `endDate`, šiandienos
+  datą (Europe/Vilnius) ir namų ūkio `renewalReminderDays`. `documentCount` – susietų dokumentų skaičius.
 
 Namų ūkio nustatymai: `name`, `city` (neprivaloma), `residentCount` (1–20, neprivaloma),
 `renewalReminderDays` (1–180, numatytai 30 – prieš kiek dienų iki sutarties pabaigos priminti).

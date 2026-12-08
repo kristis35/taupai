@@ -6,7 +6,9 @@ namespace SaskaituAgentas.Api.Data;
 public class AppDbContext(DbContextOptions<AppDbContext> options) : DbContext(options)
 {
     public DbSet<Household> Households => Set<Household>();
+    public DbSet<Provider> Providers => Set<Provider>();
     public DbSet<Contract> Contracts => Set<Contract>();
+    public DbSet<Document> Documents => Set<Document>();
     public DbSet<User> Users => Set<User>();
     public DbSet<RefreshToken> RefreshTokens => Set<RefreshToken>();
     public DbSet<PasswordResetToken> PasswordResetTokens => Set<PasswordResetToken>();

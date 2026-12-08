@@ -10,6 +10,7 @@ import { cn } from "@/lib/utils";
 
 const NAV = [
   { href: "/dashboard", label: "Apžvalga" },
+  { href: "/contracts", label: "Sutartys" },
   { href: "/settings", label: "Nustatymai" },
 ] as const;
 

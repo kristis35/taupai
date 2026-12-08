@@ -7,17 +7,28 @@ import { useAuth } from "@/components/auth/auth-provider";
 import { Alert } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
-import { householdsApi, type Household } from "@/lib/api";
+import { contractsApi, householdsApi, type Contract, type Household } from "@/lib/api";
+import { formatMoney } from "@/lib/contracts/format";
 import { errorMessage } from "@/lib/errors";
 
 export function DashboardOverview() {
   const { user } = useAuth();
   const [household, setHousehold] = useState<Household | null>(null);
+  const [contracts, setContracts] = useState<Contract[] | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const householdId = user?.householdId;
 
   useEffect(() => {
     householdsApi.mine().then(setHousehold, (e) => setError(errorMessage(e)));
   }, []);
+
+  useEffect(() => {
+    if (!householdId) return;
+    contractsApi.list(householdId).then(setContracts, (e) => setError(errorMessage(e)));
+  }, [householdId]);
+
+  const monthlyTotal = contracts?.reduce((sum, c) => sum + c.monthlyCost, 0) ?? 0;
+  const expiringSoon = contracts?.filter((c) => c.status === "ExpiringSoon").length ?? 0;
 
   const incomplete = household && (!household.city || !household.residentCount);
 
@@ -48,6 +59,30 @@ export function DashboardOverview() {
             </Button>
           </CardContent>
         )}
+      </Card>
+      <Card>
+        <CardHeader>
+          <CardTitle>Sutartys</CardTitle>
+          <CardDescription>
+            {contracts === null
+              ? "Kraunama…"
+              : contracts.length === 0
+                ? "Dar nepridėjote nė vienos sutarties."
+                : `${contracts.length} sut. · ${formatMoney(monthlyTotal)} per mėn. · ${formatMoney(monthlyTotal * 12)} per metus`}
+          </CardDescription>
+        </CardHeader>
+        <CardContent className="flex flex-wrap items-center justify-between gap-4">
+          <p className="text-sm text-muted-foreground">
+            {expiringSoon > 0
+              ? `${expiringSoon} sut. netrukus baigiasi – laikas palyginti pasiūlymus.`
+              : "Pridėkite visas sutartis – stebėsime jų pabaigą ir ieškosime pigesnių pasiūlymų."}
+          </p>
+          <Button asChild variant="outline" size="sm">
+            <Link href={contracts?.length ? "/contracts" : "/contracts/new"}>
+              {contracts?.length ? "Peržiūrėti sutartis" : "Pridėti sutartį"}
+            </Link>
+          </Button>
+        </CardContent>
       </Card>
     </div>
   );
