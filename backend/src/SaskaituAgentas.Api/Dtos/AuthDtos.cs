@@ -14,10 +14,6 @@ public record LoginRequest(
     [Required, EmailAddress] string Email,
     [Required] string Password);
 
-public record RefreshRequest([Required] string RefreshToken);
-
-public record LogoutRequest([Required] string RefreshToken);
-
 public record ForgotPasswordRequest([Required, EmailAddress] string Email);
 
 public record ResetPasswordRequest(
@@ -29,9 +25,16 @@ public record UserResponse(Guid Id, string Email, string FullName, Guid Househol
     public static UserResponse From(User u) => new(u.Id, u.Email, u.FullName, u.HouseholdId, u.Role, u.CreatedAt);
 }
 
-public record AuthResponse(
+/// <summary>Išduota sesija (vidinis modelis). Žetonai keliauja tik HttpOnly slapukais, ne atsakymo turiniu.</summary>
+public record AuthSession(
     string AccessToken,
     DateTimeOffset AccessTokenExpiresAt,
     string RefreshToken,
     DateTimeOffset RefreshTokenExpiresAt,
     UserResponse User);
+
+/// <summary>Atsakymas po prisijungimo / registracijos / atnaujinimo. Žetonų jame nėra – jie nustatomi slapukais.</summary>
+public record SessionResponse(UserResponse User, DateTimeOffset AccessTokenExpiresAt, DateTimeOffset RefreshTokenExpiresAt)
+{
+    public static SessionResponse From(AuthSession s) => new(s.User, s.AccessTokenExpiresAt, s.RefreshTokenExpiresAt);
+}

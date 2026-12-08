@@ -1,6 +1,5 @@
-export { api, apiFetch, ApiError } from "./client";
+export { api, apiFetch, ApiError, refreshSession } from "./client";
 export { authApi } from "./auth";
-export { tokenStore } from "./tokens";
 export type * from "./types";
 
 import { api } from "./client";
