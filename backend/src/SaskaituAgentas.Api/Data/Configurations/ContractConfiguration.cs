@@ -15,6 +15,9 @@ public class ContractConfiguration : IEntityTypeConfiguration<Contract>
         builder.Property(c => c.ContractNumber).HasMaxLength(100);
         builder.Property(c => c.Notes).HasMaxLength(2000);
         builder.Property(c => c.MonthlyCost).HasPrecision(10, 2);
+        builder.Property(c => c.MonthlyCostAfterDiscount).HasPrecision(10, 2);
+        builder.Property(c => c.TerminationFee).HasPrecision(10, 2);
+        builder.Property(c => c.TerminationTerms).HasMaxLength(500);
 
         builder.HasIndex(c => c.HouseholdId);
         builder.HasIndex(c => c.EndDate);

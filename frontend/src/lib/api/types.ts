@@ -118,6 +118,17 @@ export interface Contract {
   /** ISO data (YYYY-MM-DD). */
   startDate: string | null;
   endDate: string | null;
+  /** Iki kada galioja nuolaida (imtinai); `monthlyCost` – kaina su nuolaida. */
+  discountEndDate: string | null;
+  /** Kaina pasibaigus nuolaidai. */
+  monthlyCostAfterDiscount: number | null;
+  /** Dienų iki nuolaidos pabaigos (neigiama – pasibaigė); null – nuolaidos nėra. */
+  daysUntilDiscountEnd: number | null;
+  /** Šiandien mokama kaina (pasibaigus nuolaidai – `monthlyCostAfterDiscount`). */
+  currentMonthlyCost: number;
+  /** Išankstinio nutraukimo mokestis, €. */
+  terminationFee: number | null;
+  terminationTerms: string | null;
   notes: string | null;
   status: ContractStatus;
   /** Dienų iki pabaigos (neigiama – pasibaigė); null – neterminuota. */
@@ -162,7 +173,49 @@ export interface UpsertContractRequest {
   monthlyCost: number;
   startDate?: string | null;
   endDate?: string | null;
+  discountEndDate?: string | null;
+  /** Nurodoma tik kartu su `discountEndDate`. */
+  monthlyCostAfterDiscount?: number | null;
+  terminationFee?: number | null;
+  terminationTerms?: string | null;
   notes?: string | null;
+}
+
+export interface CategoryExpense {
+  category: ContractCategory;
+  contractCount: number;
+  monthlyTotal: number;
+}
+
+export interface MonthExpense {
+  /** Pirmoji mėnesio diena (YYYY-MM-DD). */
+  month: string;
+  total: number;
+}
+
+export interface UpcomingPriceChange {
+  contractId: string;
+  category: ContractCategory;
+  providerName: string;
+  discountEndDate: string;
+  daysUntilDiscountEnd: number;
+  currentMonthlyCost: number;
+  /** Kaina pasibaigus nuolaidai; null – nenurodyta. */
+  newMonthlyCost: number | null;
+}
+
+/** Mėnesinių išlaidų suvestinė (`GET /contracts/summary`). */
+export interface ExpenseSummary {
+  contractCount: number;
+  monthlyTotal: number;
+  monthlyTotalAfterDiscounts: number;
+  /** Artimiausių 12 mėn. prognozė (`months` suma). */
+  nextYearTotal: number;
+  expiringSoonCount: number;
+  expiredCount: number;
+  byCategory: CategoryExpense[];
+  months: MonthExpense[];
+  upcomingPriceChanges: UpcomingPriceChange[];
 }
 
 export interface ContractListParams {

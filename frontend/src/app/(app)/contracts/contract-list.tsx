@@ -51,7 +51,7 @@ export function ContractList() {
     };
   }, [householdId, category, search]);
 
-  const monthlyTotal = contracts?.reduce((sum, c) => sum + c.monthlyCost, 0) ?? 0;
+  const monthlyTotal = contracts?.reduce((sum, c) => sum + c.currentMonthlyCost, 0) ?? 0;
   const expiringSoon = contracts?.filter((c) => c.status === "ExpiringSoon").length ?? 0;
 
   return (
@@ -161,7 +161,7 @@ export function ContractList() {
                         {c.planName && <div className="text-muted-foreground">{c.planName}</div>}
                       </td>
                       <td className="py-2 pr-4">{CATEGORY_LABELS[c.category]}</td>
-                      <td className="py-2 pr-4 text-right whitespace-nowrap tabular-nums">{formatMoney(c.monthlyCost)}</td>
+                      <td className="py-2 pr-4 text-right whitespace-nowrap tabular-nums">{formatMoney(c.currentMonthlyCost)}</td>
                       <td className="py-2 pr-4 whitespace-nowrap">
                         {c.endDate ? (
                           <>

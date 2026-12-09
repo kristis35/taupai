@@ -28,6 +28,18 @@ public class Contract
     /// <summary>Terminuotos sutarties pabaiga – pagal ją tikrinamos kainos prieš atnaujinimą.</summary>
     public DateOnly? EndDate { get; set; }
 
+    /// <summary>Iki kada galioja nuolaida (imtinai). Null – nuolaidos nėra.</summary>
+    public DateOnly? DiscountEndDate { get; set; }
+
+    /// <summary>Mėnesio kaina pasibaigus nuolaidai. Null – nežinoma arba nuolaidos nėra.</summary>
+    public decimal? MonthlyCostAfterDiscount { get; set; }
+
+    /// <summary>Išankstinio nutraukimo mokestis, €.</summary>
+    public decimal? TerminationFee { get; set; }
+
+    /// <summary>Nutraukimo sąlygos, pvz. „grąžinama nuolaida už likusius mėnesius“, įspėjimo terminas.</summary>
+    public string? TerminationTerms { get; set; }
+
     public string? Notes { get; set; }
 
     public DateTimeOffset CreatedAt { get; set; }
