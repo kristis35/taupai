@@ -14,6 +14,16 @@ public record ContractResponse(
     decimal MonthlyCost,
     DateOnly? StartDate,
     DateOnly? EndDate,
+    /// <summary>Iki kada galioja nuolaida (imtinai).</summary>
+    DateOnly? DiscountEndDate,
+    /// <summary>Kaina pasibaigus nuolaidai.</summary>
+    decimal? MonthlyCostAfterDiscount,
+    /// <summary>Dienų iki nuolaidos pabaigos (neigiama – jau pasibaigė); null – nuolaidos nėra.</summary>
+    int? DaysUntilDiscountEnd,
+    /// <summary>Šiandien mokama kaina: pasibaigus nuolaidai – <see cref="MonthlyCostAfterDiscount"/>, kitaip <see cref="MonthlyCost"/>.</summary>
+    decimal CurrentMonthlyCost,
+    decimal? TerminationFee,
+    string? TerminationTerms,
     string? Notes,
     /// <summary>Apskaičiuota pagal pabaigos datą ir namų ūkio <c>renewalReminderDays</c>.</summary>
     ContractStatus Status,
@@ -34,9 +44,13 @@ public record ContractResponse(
             _ => ContractStatus.Active,
         };
 
+        int? daysUntilDiscountEnd = c.DiscountEndDate is { } discountEnd ? discountEnd.DayNumber - today.DayNumber : null;
+
         return new(
             c.Id, c.HouseholdId, c.Category, c.ProviderId, c.ProviderName, c.PlanName, c.ContractNumber,
-            c.MonthlyCost, c.StartDate, c.EndDate, c.Notes, status, daysUntilEnd, documentCount, c.CreatedAt, c.UpdatedAt);
+            c.MonthlyCost, c.StartDate, c.EndDate, c.DiscountEndDate, c.MonthlyCostAfterDiscount, daysUntilDiscountEnd,
+            ContractPricing.MonthlyCostOn(c, today), c.TerminationFee, c.TerminationTerms,
+            c.Notes, status, daysUntilEnd, documentCount, c.CreatedAt, c.UpdatedAt);
     }
 }
 
@@ -59,4 +73,11 @@ public record UpsertContractRequest(
     [Required, Range(0, 100000)] decimal? MonthlyCost,
     DateOnly? StartDate,
     DateOnly? EndDate,
+    /// <summary>Iki kada galioja nuolaida (imtinai). <see cref="MonthlyCost"/> – kaina su nuolaida.</summary>
+    DateOnly? DiscountEndDate,
+    /// <summary>Kaina pasibaigus nuolaidai; nurodoma tik kartu su <see cref="DiscountEndDate"/>.</summary>
+    [Range(0, 100000)] decimal? MonthlyCostAfterDiscount,
+    /// <summary>Išankstinio nutraukimo mokestis, €.</summary>
+    [Range(0, 100000)] decimal? TerminationFee,
+    [StringLength(500)] string? TerminationTerms,
     [StringLength(2000)] string? Notes);

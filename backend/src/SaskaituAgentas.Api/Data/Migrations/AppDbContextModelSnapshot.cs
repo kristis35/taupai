@@ -44,6 +44,10 @@ namespace SaskaituAgentas.Api.Data.Migrations
                         .HasColumnType("timestamp with time zone")
                         .HasColumnName("created_at");
 
+                    b.Property<DateOnly?>("DiscountEndDate")
+                        .HasColumnType("date")
+                        .HasColumnName("discount_end_date");
+
                     b.Property<DateOnly?>("EndDate")
                         .HasColumnType("date")
                         .HasColumnName("end_date");
@@ -56,6 +60,11 @@ namespace SaskaituAgentas.Api.Data.Migrations
                         .HasPrecision(10, 2)
                         .HasColumnType("numeric(10,2)")
                         .HasColumnName("monthly_cost");
+
+                    b.Property<decimal?>("MonthlyCostAfterDiscount")
+                        .HasPrecision(10, 2)
+                        .HasColumnType("numeric(10,2)")
+                        .HasColumnName("monthly_cost_after_discount");
 
                     b.Property<string>("Notes")
                         .HasMaxLength(2000)
@@ -80,6 +89,16 @@ namespace SaskaituAgentas.Api.Data.Migrations
                     b.Property<DateOnly?>("StartDate")
                         .HasColumnType("date")
                         .HasColumnName("start_date");
+
+                    b.Property<decimal?>("TerminationFee")
+                        .HasPrecision(10, 2)
+                        .HasColumnType("numeric(10,2)")
+                        .HasColumnName("termination_fee");
+
+                    b.Property<string>("TerminationTerms")
+                        .HasMaxLength(500)
+                        .HasColumnType("character varying(500)")
+                        .HasColumnName("termination_terms");
 
                     b.Property<DateTimeOffset>("UpdatedAt")
                         .HasColumnType("timestamp with time zone")

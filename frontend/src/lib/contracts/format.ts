@@ -50,3 +50,11 @@ export function describeEnd(contract: Pick<Contract, "daysUntilEnd">): string {
   if (days === 0) return "Baigiasi šiandien";
   return days > 0 ? `Liko ${days} d.` : `Pasibaigė prieš ${-days} d.`;
 }
+
+/** Nuolaidos būsenos aprašymas, pvz. „Nuolaida dar 30 d.“; null – nuolaidos nėra. */
+export function describeDiscount(contract: Pick<Contract, "daysUntilDiscountEnd">): string | null {
+  const days = contract.daysUntilDiscountEnd;
+  if (days === null) return null;
+  if (days === 0) return "Nuolaida baigiasi šiandien";
+  return days > 0 ? `Nuolaida dar ${days} d.` : `Nuolaida pasibaigė prieš ${-days} d.`;
+}

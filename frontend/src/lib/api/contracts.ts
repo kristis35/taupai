@@ -4,6 +4,7 @@ import type {
   ContractCategory,
   ContractDetail,
   ContractListParams,
+  ExpenseSummary,
   Provider,
   UpsertContractRequest,
 } from "./types";
@@ -18,6 +19,7 @@ export const contractsApi = {
     const qs = query.toString();
     return api.get<Contract[]>(`${base(householdId)}${qs ? `?${qs}` : ""}`);
   },
+  summary: (householdId: string) => api.get<ExpenseSummary>(`${base(householdId)}/summary`),
   get: (householdId: string, contractId: string) => api.get<ContractDetail>(`${base(householdId)}/${contractId}`),
   create: (householdId: string, request: UpsertContractRequest) => api.post<Contract>(base(householdId), request),
   update: (householdId: string, contractId: string, request: UpsertContractRequest) =>

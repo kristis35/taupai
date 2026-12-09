@@ -22,6 +22,11 @@ function optional(value: FormDataEntryValue | null): string | null {
   return String(value ?? "").trim() || null;
 }
 
+function optionalNumber(value: FormDataEntryValue | null): number | null {
+  const text = optional(value);
+  return text === null ? null : Number.parseFloat(text.replace(",", "."));
+}
+
 /** Sutarties sukūrimo (`contract` nenurodytas) ir redagavimo forma. Išsaugojus – nukreipia į peržiūrą. */
 export function ContractForm({ contract }: { contract?: Contract }) {
   const { user } = useAuth();
@@ -61,6 +66,10 @@ export function ContractForm({ contract }: { contract?: Contract }) {
       monthlyCost: Number.parseFloat(String(form.get("monthlyCost")).replace(",", ".")),
       startDate: optional(form.get("startDate")),
       endDate: optional(form.get("endDate")),
+      discountEndDate: optional(form.get("discountEndDate")),
+      monthlyCostAfterDiscount: optionalNumber(form.get("monthlyCostAfterDiscount")),
+      terminationFee: optionalNumber(form.get("terminationFee")),
+      terminationTerms: optional(form.get("terminationTerms")),
       notes: optional(form.get("notes")),
     };
 
@@ -156,6 +165,7 @@ export function ContractForm({ contract }: { contract?: Contract }) {
               step={0.01}
               defaultValue={contract?.monthlyCost ?? ""}
               required
+              hint="Jei taikoma nuolaida – kaina su nuolaida."
             />
             <div className="hidden sm:block" />
             <FormField label="Pradžios data" name="startDate" type="date" defaultValue={contract?.startDate ?? ""} />
@@ -165,6 +175,44 @@ export function ContractForm({ contract }: { contract?: Contract }) {
               type="date"
               defaultValue={contract?.endDate ?? ""}
               hint="Palikite tuščią, jei sutartis neterminuota."
+            />
+            <SectionTitle>Nuolaida</SectionTitle>
+            <FormField
+              label="Nuolaida galioja iki"
+              name="discountEndDate"
+              type="date"
+              defaultValue={contract?.discountEndDate ?? ""}
+              hint="Paskutinė diena su nuolaida."
+            />
+            <FormField
+              label="Kaina pasibaigus nuolaidai, €"
+              name="monthlyCostAfterDiscount"
+              type="number"
+              inputMode="decimal"
+              min={0}
+              max={100000}
+              step={0.01}
+              defaultValue={contract?.monthlyCostAfterDiscount ?? ""}
+              hint="Įspėsime prieš kainai pakylant."
+            />
+            <SectionTitle>Nutraukimas</SectionTitle>
+            <FormField
+              label="Nutraukimo mokestis, €"
+              name="terminationFee"
+              type="number"
+              inputMode="decimal"
+              min={0}
+              max={100000}
+              step={0.01}
+              defaultValue={contract?.terminationFee ?? ""}
+              hint="Kiek kainuotų nutraukti sutartį anksčiau laiko."
+            />
+            <FormField
+              label="Nutraukimo sąlygos"
+              name="terminationTerms"
+              defaultValue={contract?.terminationTerms ?? ""}
+              maxLength={500}
+              placeholder="pvz. grąžinama nuolaida už likusius mėn."
             />
             <div className="grid content-start gap-2 sm:col-span-2">
               <Label htmlFor={`${ids}-notes`}>Pastabos</Label>
@@ -181,4 +229,8 @@ export function ContractForm({ contract }: { contract?: Contract }) {
       </form>
     </Card>
   );
+}
+
+function SectionTitle({ children }: { children: React.ReactNode }) {
+  return <h3 className="mt-2 border-t pt-4 text-sm font-medium sm:col-span-2">{children}</h3>;
 }

@@ -12,7 +12,14 @@ import { Alert } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { contractsApi } from "@/lib/api";
-import { CATEGORY_LABELS, describeEnd, formatDate, formatDateTime, formatMoney } from "@/lib/contracts/format";
+import {
+  CATEGORY_LABELS,
+  describeDiscount,
+  describeEnd,
+  formatDate,
+  formatDateTime,
+  formatMoney,
+} from "@/lib/contracts/format";
 import { errorMessage } from "@/lib/errors";
 import { ContractNotFound } from "./contract-not-found";
 import { useContract } from "./use-contract";
@@ -29,6 +36,10 @@ export function ContractDetailView({ contractId }: { contractId: string }) {
   if (state.kind === "error") return <Alert variant="destructive">{state.message}</Alert>;
 
   const { contract, provider, documents } = state.detail;
+  const discountDays = contract.daysUntilDiscountEnd;
+  const discountEndingSoon = discountDays !== null && discountDays >= 0 && discountDays <= 30;
+  const priceIncrease =
+    contract.monthlyCostAfterDiscount !== null ? contract.monthlyCostAfterDiscount - contract.monthlyCost : null;
 
   async function onDelete() {
     if (!user) return;
@@ -89,9 +100,23 @@ export function ContractDetailView({ contractId }: { contractId: string }) {
         </Alert>
       )}
 
+      {discountEndingSoon && (
+        <Alert>
+          {describeDiscount(contract)}
+          {priceIncrease !== null && priceIncrease > 0
+            ? ` – po to kaina pakils ${formatMoney(priceIncrease)} iki ${formatMoney(contract.monthlyCostAfterDiscount!)} per mėn.`
+            : "."}{" "}
+          Verta pasitikrinti pasiūlymus dabar.
+        </Alert>
+      )}
+
       <div className="grid gap-4 sm:grid-cols-3">
-        <Tile label="Kaina per mėn." value={formatMoney(contract.monthlyCost)} />
-        <Tile label="Per metus" value={formatMoney(contract.monthlyCost * 12)} />
+        <Tile
+          label="Kaina per mėn."
+          value={formatMoney(contract.currentMonthlyCost)}
+          hint={describeDiscount(contract) ?? undefined}
+        />
+        <Tile label="Per metus" value={formatMoney(contract.currentMonthlyCost * 12)} />
         <Tile
           label="Pabaiga"
           value={contract.endDate ? formatDate(contract.endDate) : "Neterminuota"}
@@ -125,6 +150,19 @@ export function ContractDetailView({ contractId }: { contractId: string }) {
             <Field label="Sutarties nr.">{contract.contractNumber}</Field>
             <Field label="Pradžios data">{contract.startDate}</Field>
             <Field label="Pabaigos data">{contract.endDate}</Field>
+            <Field label="Kaina su nuolaida">
+              {contract.discountEndDate ? formatMoney(contract.monthlyCost) : null}
+            </Field>
+            <Field label="Nuolaida galioja iki">{contract.discountEndDate}</Field>
+            <Field label="Kaina pasibaigus nuolaidai">
+              {contract.monthlyCostAfterDiscount !== null ? formatMoney(contract.monthlyCostAfterDiscount) : null}
+            </Field>
+            <Field label="Nutraukimo mokestis">
+              {contract.terminationFee !== null ? formatMoney(contract.terminationFee) : null}
+            </Field>
+            <Field label="Nutraukimo sąlygos" className="sm:col-span-2">
+              {contract.terminationTerms}
+            </Field>
             <Field label="Pastabos" className="sm:col-span-2">
               {contract.notes && <span className="whitespace-pre-line">{contract.notes}</span>}
             </Field>

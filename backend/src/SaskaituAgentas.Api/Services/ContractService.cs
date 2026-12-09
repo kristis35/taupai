@@ -30,6 +30,59 @@ public class ContractService(
         return ServiceResult<IReadOnlyList<ContractResponse>>.Ok(list);
     }
 
+    public async Task<ServiceResult<ExpenseSummaryResponse>> GetSummaryAsync(Guid householdId, CancellationToken ct = default)
+    {
+        var household = await households.GetByIdAsync(householdId, ct);
+        if (household is null)
+            return ServiceResult<ExpenseSummaryResponse>.Fail(ServiceError.NotFound, HouseholdNotFound);
+
+        var today = Today();
+        var list = (await contracts.GetByHouseholdAsync(householdId, ct: ct)).Select(x => x.Contract).ToList();
+        var responses = list.Select(c => ContractResponse.From(c, 0, today, household.RenewalReminderDays)).ToList();
+
+        var byCategory = responses
+            .GroupBy(c => c.Category)
+            .Select(g => new CategoryExpense(g.Key, g.Count(), g.Sum(c => c.CurrentMonthlyCost)))
+            .OrderByDescending(x => x.MonthlyTotal)
+            .ToList();
+
+        // Prognozė: mėnesio kaina imama pagal pirmąją mėnesio dieną (einamajam – šiandien);
+        // dar neprasidėjusios sutartys neskaičiuojamos. Pasibaigusios skaičiuojamos – dažniausiai jos pratęsiamos.
+        var firstMonth = new DateOnly(today.Year, today.Month, 1);
+        var months = Enumerable.Range(0, 12)
+            .Select(i =>
+            {
+                var monthStart = firstMonth.AddMonths(i);
+                var priceDay = i == 0 ? today : monthStart;
+                var total = list
+                    .Where(c => c.StartDate is not { } start || start <= monthStart.AddMonths(1).AddDays(-1))
+                    .Sum(c => ContractPricing.MonthlyCostOn(c, priceDay));
+                return new MonthExpense(monthStart, total);
+            })
+            .ToList();
+
+        var horizon = today.AddYears(1);
+        var priceChanges = list
+            .Where(c => c.DiscountEndDate is { } end && end >= today && end < horizon)
+            .OrderBy(c => c.DiscountEndDate)
+            .Select(c => new UpcomingPriceChange(
+                c.Id, c.Category, c.ProviderName, c.DiscountEndDate!.Value,
+                c.DiscountEndDate.Value.DayNumber - today.DayNumber,
+                ContractPricing.MonthlyCostOn(c, today), c.MonthlyCostAfterDiscount))
+            .ToList();
+
+        return ServiceResult<ExpenseSummaryResponse>.Ok(new ExpenseSummaryResponse(
+            responses.Count,
+            responses.Sum(c => c.CurrentMonthlyCost),
+            list.Sum(c => c.MonthlyCostAfterDiscount ?? c.MonthlyCost),
+            months.Sum(m => m.Total),
+            responses.Count(c => c.Status == ContractStatus.ExpiringSoon),
+            responses.Count(c => c.Status == ContractStatus.Expired),
+            byCategory,
+            months,
+            priceChanges));
+    }
+
     public async Task<ServiceResult<ContractDetailResponse>> GetDetailAsync(Guid householdId, Guid contractId, CancellationToken ct = default)
     {
         var household = await households.GetByIdAsync(householdId, ct);
@@ -89,6 +142,10 @@ public class ContractService(
         var category = r.Category!.Value; // [Required] – patikrinta modelio validacijos
         if (r.StartDate is { } start && r.EndDate is { } end && end < start)
             return "Sutarties pabaigos data negali būti ankstesnė už pradžios datą.";
+        if (r.StartDate is { } contractStart && r.DiscountEndDate is { } discountEnd && discountEnd < contractStart)
+            return "Nuolaidos galiojimo pabaiga negali būti ankstesnė už sutarties pradžią.";
+        if (r.MonthlyCostAfterDiscount is not null && r.DiscountEndDate is null)
+            return "Nurodykite, iki kada galioja nuolaida.";
 
         string providerName;
         if (r.ProviderId is { } providerId)
@@ -118,6 +175,10 @@ public class ContractService(
         c.MonthlyCost = r.MonthlyCost!.Value;
         c.StartDate = r.StartDate;
         c.EndDate = r.EndDate;
+        c.DiscountEndDate = r.DiscountEndDate;
+        c.MonthlyCostAfterDiscount = r.MonthlyCostAfterDiscount;
+        c.TerminationFee = r.TerminationFee;
+        c.TerminationTerms = Clean(r.TerminationTerms);
         c.Notes = Clean(r.Notes);
         return null;
     }

@@ -31,7 +31,7 @@ GET {{host}}/api/auth/me
 POST {{host}}/api/households/{{householdId}}/contracts
 Content-Type: application/json
 
-{ "category": "Mobile", "providerId": "0193a000-0000-7000-8000-000000000005", "planName": "Neribota", "contractNumber": "T-123", "monthlyCost": 22.00, "endDate": "2027-03-31" }
+{ "category": "Mobile", "providerId": "0193a000-0000-7000-8000-000000000005", "planName": "Neribota", "contractNumber": "T-123", "monthlyCost": 22.00, "startDate": "2026-04-01", "endDate": "2027-03-31", "discountEndDate": "2026-12-31", "monthlyCostAfterDiscount": 29.00, "terminationFee": 45.00, "terminationTerms": "Grąžinama nuolaida už likusius mėnesius" }
 
 ###
 
@@ -52,6 +52,11 @@ GET {{host}}/api/households/{{householdId}}/contracts
 ###
 
 GET {{host}}/api/households/{{householdId}}/contracts?category=Mobile&search=neri
+
+###
+
+# Mėnesinių išlaidų suvestinė (Dashboard)
+GET {{host}}/api/households/{{householdId}}/contracts/summary
 
 ###
 

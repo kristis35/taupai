@@ -27,6 +27,15 @@ public class ContractsController(IContractService service) : ControllerBase
         return result.IsSuccess ? Ok(result.Value) : this.ToProblem(result);
     }
 
+    /// <summary>Mėnesinių išlaidų suvestinė: sumos, kategorijos, 12 mėn. prognozė ir besibaigiančios nuolaidos.</summary>
+    [HttpGet("summary")]
+    [ProducesResponseType(StatusCodes.Status404NotFound)]
+    public async Task<ActionResult<ExpenseSummaryResponse>> GetSummary(Guid householdId, CancellationToken ct)
+    {
+        var result = await service.GetSummaryAsync(householdId, ct);
+        return result.IsSuccess ? Ok(result.Value) : this.ToProblem(result);
+    }
+
     /// <summary>Detali sutarties peržiūra su teikėju ir dokumentais.</summary>
     [HttpGet("{contractId:guid}")]
     [ProducesResponseType(StatusCodes.Status404NotFound)]
