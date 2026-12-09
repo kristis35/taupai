@@ -78,6 +78,39 @@ GET {{host}}/api/households/{{householdId}}/members
 
 ###
 
+# Dokumento įkėlimas (PDF/JPG/PNG). Failą saskaita.pdf padėkite šalia šio failo.
+# @name uploadDocument
+POST {{host}}/api/households/{{householdId}}/documents
+Content-Type: multipart/form-data; boundary=boundary
+
+--boundary
+Content-Disposition: form-data; name="type"
+
+Bill
+--boundary
+Content-Disposition: form-data; name="file"; filename="saskaita.pdf"
+Content-Type: application/pdf
+
+< ./saskaita.pdf
+--boundary--
+
+###
+
+@documentId = {{uploadDocument.response.body.$.id}}
+GET {{host}}/api/households/{{householdId}}/documents
+
+###
+
+# Peržiūra (inline); su ?download=true – atsisiuntimas.
+GET {{host}}/api/households/{{householdId}}/documents/{{documentId}}/content
+
+###
+
+# Tik Admin: bet kurio dokumento turinys (prieiga žurnaluojama).
+GET {{host}}/api/admin/documents/{{documentId}}/content?download=true
+
+###
+
 # Tik Admin vaidmeniui (Admin__Emails); kitiems – 403.
 GET {{host}}/api/admin/users?search=petr
 

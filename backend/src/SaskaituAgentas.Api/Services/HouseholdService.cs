@@ -1,9 +1,14 @@
 using SaskaituAgentas.Api.Dtos;
 using SaskaituAgentas.Api.Repositories;
+using SaskaituAgentas.Api.Storage;
 
 namespace SaskaituAgentas.Api.Services;
 
-public class HouseholdService(IHouseholdRepository households, IUserRepository users) : IHouseholdService
+public class HouseholdService(
+    IHouseholdRepository households,
+    IUserRepository users,
+    IDocumentStorage documentStorage,
+    ILogger<HouseholdService> logger) : IHouseholdService
 {
     public async Task<HouseholdResponse?> GetByIdAsync(Guid id, CancellationToken ct = default) =>
         await households.GetByIdAsync(id, ct) is { } h ? HouseholdResponse.From(h) : null;
@@ -31,6 +36,16 @@ public class HouseholdService(IHouseholdRepository households, IUserRepository u
 
         households.Remove(household);
         await households.SaveChangesAsync(ct);
+
+        // Dokumentų įrašai ištrinti kaskadiškai – pašaliname ir pačius failus.
+        try
+        {
+            await documentStorage.DeletePrefixAsync($"{id:N}", CancellationToken.None);
+        }
+        catch (Exception e)
+        {
+            logger.LogWarning(e, "Nepavyko ištrinti namų ūkio {HouseholdId} dokumentų failų", id);
+        }
         return true;
     }
 }

@@ -1,0 +1,87 @@
+"use client";
+
+import { useEffect, useState } from "react";
+import { Download } from "lucide-react";
+
+import { Alert } from "@/components/ui/alert";
+import { Button } from "@/components/ui/button";
+import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
+import { documentsApi, type ContractDocument } from "@/lib/api";
+import { DOCUMENT_TYPE_LABELS, formatFileSize } from "@/lib/contracts/format";
+import { errorMessage } from "@/lib/errors";
+
+type PreviewState = { kind: "loading" } | { kind: "error"; message: string } | { kind: "loaded"; url: string };
+
+interface DocumentPreviewProps {
+  householdId: string;
+  document: ContractDocument | null;
+  onOpenChange: (open: boolean) => void;
+  onDownload: (document: ContractDocument) => void;
+}
+
+/**
+ * Dokumento peržiūra modaliniame lange. Turinys gaunamas per API su sesijos slapuku ir rodomas iš
+ * `blob:` URL, todėl failas niekur neviešinamas ir nepatenka į naršyklės talpyklą.
+ */
+export function DocumentPreview({ householdId, document, onOpenChange, onDownload }: DocumentPreviewProps) {
+  return (
+    <Dialog open={document !== null} onOpenChange={onOpenChange}>
+      <DialogContent className="max-w-4xl">
+        {document && (
+          <>
+            <DialogHeader>
+              <DialogTitle>{document.fileName}</DialogTitle>
+              <DialogDescription>
+                {DOCUMENT_TYPE_LABELS[document.type]} · {formatFileSize(document.sizeBytes)}
+              </DialogDescription>
+            </DialogHeader>
+            <PreviewBody key={document.id} householdId={householdId} document={document} />
+            <div className="flex justify-end">
+              <Button variant="outline" onClick={() => onDownload(document)}>
+                <Download />
+                Atsisiųsti
+              </Button>
+            </div>
+          </>
+        )}
+      </DialogContent>
+    </Dialog>
+  );
+}
+
+function PreviewBody({ householdId, document }: { householdId: string; document: ContractDocument }) {
+  const [state, setState] = useState<PreviewState>({ kind: "loading" });
+
+  useEffect(() => {
+    const controller = new AbortController();
+    let url: string | null = null;
+    documentsApi.content(householdId, document.id, controller.signal).then(
+      (blob) => {
+        url = URL.createObjectURL(blob);
+        setState({ kind: "loaded", url });
+      },
+      (e) => {
+        if (!controller.signal.aborted)
+          setState({ kind: "error", message: errorMessage(e, "Nepavyko įkelti dokumento.") });
+      },
+    );
+    return () => {
+      controller.abort();
+      if (url) URL.revokeObjectURL(url);
+    };
+  }, [householdId, document.id]);
+
+  if (state.kind === "loading")
+    return <div className="grid h-[70vh] place-items-center text-sm text-muted-foreground">Kraunama…</div>;
+  if (state.kind === "error") return <Alert variant="destructive">{state.message}</Alert>;
+
+  if (document.contentType === "application/pdf")
+    return <iframe src={state.url} title={document.fileName} className="h-[70vh] w-full rounded-md border bg-muted" />;
+
+  return (
+    <div className="grid max-h-[70vh] place-items-center overflow-auto rounded-md border bg-muted">
+      {/* eslint-disable-next-line @next/next/no-img-element -- blob: URL, Next.js Image optimizavimas netaikomas */}
+      <img src={state.url} alt={document.fileName} className="max-h-[70vh] w-auto object-contain" />
+    </div>
+  );
+}

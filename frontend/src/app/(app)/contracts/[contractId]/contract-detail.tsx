@@ -3,23 +3,16 @@
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
-import { ArrowLeft, ExternalLink, FileText, Pencil, Trash2 } from "lucide-react";
+import { ArrowLeft, ExternalLink, Pencil, Trash2 } from "lucide-react";
 
 import { useAuth } from "@/components/auth/auth-provider";
 import { ContractStatusBadge } from "@/components/contracts/status-badge";
+import { ContractDocuments } from "@/components/documents/contract-documents";
 import { Alert } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { contractsApi } from "@/lib/api";
-import {
-  CATEGORY_LABELS,
-  DOCUMENT_TYPE_LABELS,
-  describeEnd,
-  formatDate,
-  formatDateTime,
-  formatFileSize,
-  formatMoney,
-} from "@/lib/contracts/format";
+import { CATEGORY_LABELS, describeEnd, formatDate, formatDateTime, formatMoney } from "@/lib/contracts/format";
 import { errorMessage } from "@/lib/errors";
 import { ContractNotFound } from "./contract-not-found";
 import { useContract } from "./use-contract";
@@ -141,31 +134,9 @@ export function ContractDetailView({ contractId }: { contractId: string }) {
         </CardContent>
       </Card>
 
-      <Card>
-        <CardHeader>
-          <CardTitle>Dokumentai</CardTitle>
-          <CardDescription>Su šia sutartimi susietos sąskaitos ir sutarčių kopijos.</CardDescription>
-        </CardHeader>
-        <CardContent>
-          {documents.length === 0 ? (
-            <p className="text-sm text-muted-foreground">Dokumentų dar nėra.</p>
-          ) : (
-            <ul className="divide-y text-sm">
-              {documents.map((d) => (
-                <li key={d.id} className="flex items-center gap-3 py-2">
-                  <FileText className="size-4 shrink-0 text-muted-foreground" />
-                  <div className="min-w-0 flex-1">
-                    <div className="truncate font-medium">{d.fileName}</div>
-                    <div className="text-muted-foreground">
-                      {DOCUMENT_TYPE_LABELS[d.type]} · {formatFileSize(d.sizeBytes)} · {formatDateTime(d.createdAt)}
-                    </div>
-                  </div>
-                </li>
-              ))}
-            </ul>
-          )}
-        </CardContent>
-      </Card>
+      {user && (
+        <ContractDocuments householdId={user.householdId} contractId={contract.id} initialDocuments={documents} />
+      )}
     </div>
   );
 }

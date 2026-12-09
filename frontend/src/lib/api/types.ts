@@ -139,6 +139,13 @@ export interface ContractDocument {
   createdAt: string;
 }
 
+/** Dokumento įkėlimas. `contractId` – neprivalomas susiejimas su sutartimi. */
+export interface UploadDocumentRequest {
+  file: File;
+  type: DocumentType;
+  contractId?: string | null;
+}
+
 export interface ContractDetail {
   contract: Contract;
   provider: Provider | null;

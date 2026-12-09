@@ -9,3 +9,6 @@ bin/
 obj/
 *.user
 .vs/
+
+# Privati dokumentų saugykla (Documents:StoragePath)
+backend/src/SaskaituAgentas.Api/storage/

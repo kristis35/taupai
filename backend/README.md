@@ -14,6 +14,7 @@ backend/
     ├── Controllers/                  # HTTP sluoksnis (ploni kontroleriai)
     ├── Services/                     # verslo logika, ServiceResult
     ├── Repositories/                 # duomenų prieiga per EF Core
+    ├── Storage/                      # privati dokumentų saugykla, failų tipo atpažinimas
     ├── Data/
     │   ├── AppDbContext.cs
     │   ├── Configurations/           # IEntityTypeConfiguration<T>
@@ -66,6 +67,8 @@ vietoje `:`. Šablonas – [`.env.example`](.env.example).
 | `SessionCookies__SameSite` | `Lax` (numatytai), `Strict` arba `None` (tik su `Secure=true`) |
 | `SessionCookies__Domain` | Slapukų domenas; tuščias – tik API serveris (rekomenduojama) |
 | `Admin__Emails` | El. paštai (per kablelį), kurie registruojantis / prisijungiant gauna `Admin` vaidmenį |
+| `Documents__StoragePath` | Privačios dokumentų saugyklos katalogas (numatytai `storage/documents` API kataloge) |
+| `Documents__MaxFileSizeBytes` | Didžiausias įkeliamo failo dydis (numatytai 10 MB, ne daugiau nei 50 MB) |
 | `RateLimiting__AuthPermitsPerMinute` | `/api/auth/*` užklausų limitas vienam IP (numatytai 20/min) |
 
 Nustatymai validuojami paleidžiant – pvz. per trumpas `Jwt:SigningKey` neleidžia API startuoti.
@@ -149,9 +152,15 @@ dotnet ef database update -p src/SaskaituAgentas.Api
 | POST | `/api/households/{id}/contracts` | Nauja sutartis 🔒 |
 | GET | `/api/households/{id}/contracts/{contractId}` | Detali peržiūra: `{ contract, provider, documents }` 🔒 |
 | PUT/DELETE | `/api/households/{id}/contracts/{contractId}` | Sutarties redagavimas / trynimas 🔒 |
+| GET | `/api/households/{id}/documents?contractId=` | Namų ūkio dokumentai 🔒 |
+| POST | `/api/households/{id}/documents` | Įkėlimas (`multipart/form-data`: `file`, `type`, `contractId?`) 🔒 |
+| GET/DELETE | `/api/households/{id}/documents/{documentId}` | Dokumento metaduomenys / trynimas 🔒 |
+| GET | `/api/households/{id}/documents/{documentId}/content?download=` | Peržiūra (`inline`) arba atsisiuntimas (`download=true`) 🔒 |
 
 | GET | `/api/admin/users?search=&skip=&take=` | Vartotojų sąrašas 🔒 `Admin` |
 | PUT | `/api/admin/users/{id}/role` | Vartotojo vaidmuo (`Customer` / `Admin`) 🔒 `Admin` |
+| GET | `/api/admin/households/{id}/documents` | Bet kurio namų ūkio dokumentai 🔒 `Admin` |
+| GET | `/api/admin/documents/{documentId}/content?download=` | Bet kurio dokumento turinys (prieiga žurnaluojama) 🔒 `Admin` |
 
 🔒 – reikia sesijos slapuko `sa_access` (arba `Authorization: Bearer <JWT>`). Klaidos grąžinamos kaip Problem Details (RFC 9457).
 
@@ -163,7 +172,7 @@ Sutarčių kategorijos: `Electricity`, `Mobile`, `Internet`, `Tv`, `Subscription
 |-------|---------|------|
 | `Provider` | `providers` | Bendras teikėjų katalogas: `name` (unikalus), `categories` (`text[]`), `website`, `isActive`. Pradiniai Lietuvos teikėjai įrašomi migracija (`ProviderSeed`). |
 | `Contract` | `contracts` | Namų ūkio sutartis: `category`, `providerId` (neprivalomas, `SET NULL`), `providerName`, `planName`, `contractNumber`, `monthlyCost`, `startDate`, `endDate`, `notes`. |
-| `Document` | `documents` | Įkeltas failas (`Bill` / `Contract` / `Other`): metaduomenys ir `storageKey`. Priklauso namų ūkiui (`CASCADE`), gali būti susietas su sutartimi (ištrynus sutartį – `SET NULL`). Įkėlimo API – vėliau. |
+| `Document` | `documents` | Įkeltas failas (`Bill` / `Contract` / `Other`): metaduomenys ir `storageKey`. Priklauso namų ūkiui (`CASCADE`), gali būti susietas su sutartimi (ištrynus sutartį – `SET NULL`). |
 
 - Sutarties teikėjas nurodomas `providerId` (iš `GET /api/providers`) **arba** laisvu tekstu `providerName`, jei teikėjo
   kataloge nėra. Su `providerId` pavadinimas nukopijuojamas iš katalogo; teikėjas turi teikti nurodytą paslaugą (kitaip 400).
@@ -172,3 +181,18 @@ Sutarčių kategorijos: `Electricity`, `Mobile`, `Internet`, `Tv`, `Subscription
 
 Namų ūkio nustatymai: `name`, `city` (neprivaloma), `residentCount` (1–20, neprivaloma),
 `renewalReminderDays` (1–180, numatytai 30 – prieš kiek dienų iki sutarties pabaigos priminti).
+
+### Dokumentų įkėlimas ir saugykla
+
+- Leidžiami tik **PDF, JPG ir PNG**. Tipas nustatomas pagal failo turinį („magic bytes“), ne pagal pavadinimą ar
+  kliento `Content-Type`; kitoks turinys → 400. Dydis – iki `Documents:MaxFileSizeBytes` (numatytai 10 MB).
+- Failai laikomi **privačioje saugykloje** (`Documents:StoragePath`) – ne `wwwroot`, statiškai neatiduodami. Katalogai
+  kuriami su `0700`, failai – `0600` teisėmis. Raktas `{namų ūkis}/{dokumentas}` generuojamas serverio, todėl
+  vartotojo pateiktas pavadinimas niekada netampa keliu; originalus (išvalytas) pavadinimas saugomas tik DB.
+- Turinį gauna **tik savininkas** – to namų ūkio nariai (`/api/households/{id}/documents/...`, svetimas → 404) –
+  **arba administratorius** (`/api/admin/documents/...`; kiekviena prieiga įrašoma į žurnalą).
+- Atsakymai: `Cache-Control: private, no-store`, `X-Content-Type-Options: nosniff`, `Content-Disposition` su
+  UTF-8 pavadinimu; atsisiuntimas (`download=true`) – `attachment` ir `Content-Security-Policy: sandbox`.
+- Ištrynus dokumentą ar namų ūkį, failai pašalinami ir iš saugyklos.
+- Saugykla – `IDocumentStorage` (dabar `LocalDocumentStorage`); produkcijoje katalogas turi būti nuolatiniame tome
+  arba pakeistas S3 tipo privačia saugykla.

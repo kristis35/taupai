@@ -1,0 +1,26 @@
+import { api, apiBlob } from "./client";
+import type { ContractDocument, UploadDocumentRequest } from "./types";
+
+/** Leidžiami tipai (backend'as tikrina ir pagal turinį). */
+export const DOCUMENT_CONTENT_TYPES = ["application/pdf", "image/jpeg", "image/png"] as const;
+
+/** `<input type="file" accept>` reikšmė. */
+export const DOCUMENT_ACCEPT = ".pdf,.jpg,.jpeg,.png,application/pdf,image/jpeg,image/png";
+
+const base = (householdId: string) => `/api/households/${householdId}/documents`;
+
+export const documentsApi = {
+  list: (householdId: string, contractId?: string) =>
+    api.get<ContractDocument[]>(`${base(householdId)}${contractId ? `?contractId=${contractId}` : ""}`),
+  upload: (householdId: string, { file, type, contractId }: UploadDocumentRequest) => {
+    const form = new FormData();
+    form.append("file", file);
+    form.append("type", type);
+    if (contractId) form.append("contractId", contractId);
+    return api.post<ContractDocument>(base(householdId), form);
+  },
+  /** Failo turinys peržiūrai ar atsisiuntimui (per sesijos slapuką – tik savininkui). */
+  content: (householdId: string, documentId: string, signal?: AbortSignal) =>
+    apiBlob(`${base(householdId)}/${documentId}/content`, { signal }),
+  delete: (householdId: string, documentId: string) => api.delete(`${base(householdId)}/${documentId}`),
+};

@@ -65,23 +65,28 @@ export function refreshSession(): Promise<boolean> {
 
 function send(path: string, options: RequestOptions): Promise<Response> {
   const headers = new Headers(options.headers);
-  headers.set("Accept", "application/json");
-  if (options.body !== undefined) headers.set("Content-Type", "application/json");
+  if (!headers.has("Accept")) headers.set("Accept", "application/json");
+
+  // FormData (failų įkėlimas) – Content-Type su „boundary“ nustato pati naršyklė.
+  let body: BodyInit | undefined;
+  if (options.body instanceof FormData) {
+    body = options.body;
+  } else if (options.body !== undefined) {
+    headers.set("Content-Type", "application/json");
+    body = JSON.stringify(options.body);
+  }
 
   return fetch(`${env.apiUrl}${path}`, {
     method: options.method ?? "GET",
     headers,
-    body: options.body === undefined ? undefined : JSON.stringify(options.body),
+    body,
     credentials: "include", // sesija – HttpOnly slapukuose, JS žetonų nemato
     signal: options.signal,
   });
 }
 
-/**
- * Bendras API klientas: JSON, sesijos slapukai, automatinis sesijos atnaujinimas gavus 401,
- * klaidos kaip {@link ApiError} su Problem Details turiniu.
- */
-export async function apiFetch<T = void>(path: string, options: RequestOptions = {}): Promise<T> {
+/** Užklausa su sesijos atnaujinimu gavus 401; nesėkmingas atsakymas → {@link ApiError}. */
+async function request(path: string, options: RequestOptions): Promise<Response> {
   let res = await send(path, options);
 
   if (res.status === 401 && options.auth !== false) {
@@ -100,10 +105,26 @@ export async function apiFetch<T = void>(path: string, options: RequestOptions =
     }
     throw new ApiError(res.status, problem);
   }
+  return res;
+}
 
+/**
+ * Bendras API klientas: JSON (arba FormData), sesijos slapukai, automatinis sesijos atnaujinimas gavus 401,
+ * klaidos kaip {@link ApiError} su Problem Details turiniu.
+ */
+export async function apiFetch<T = void>(path: string, options: RequestOptions = {}): Promise<T> {
+  const res = await request(path, options);
   if (res.status === 204 || res.headers.get("Content-Length") === "0") return undefined as T;
   const text = await res.text();
   return (text ? JSON.parse(text) : undefined) as T;
+}
+
+/** Dvejetainis atsakymas (pvz. dokumento turinys) – su tuo pačiu sesijos atnaujinimu ir klaidų apdorojimu. */
+export async function apiBlob(path: string, options: Omit<RequestOptions, "body"> = {}): Promise<Blob> {
+  const headers = new Headers(options.headers);
+  headers.set("Accept", "*/*");
+  const res = await request(path, { ...options, headers });
+  return res.blob();
 }
 
 export const api = {

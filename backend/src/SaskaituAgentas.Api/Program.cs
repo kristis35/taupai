@@ -12,6 +12,7 @@ using SaskaituAgentas.Api.Data;
 using SaskaituAgentas.Api.Models;
 using SaskaituAgentas.Api.Repositories;
 using SaskaituAgentas.Api.Services;
+using SaskaituAgentas.Api.Storage;
 
 // .env → aplinkos kintamieji (turi būti prieš CreateBuilder, kad pakliūtų į konfigūraciją).
 var dotEnvPath = DotEnv.Load();
@@ -33,6 +34,9 @@ builder.Services.AddOptions<PasswordResetSettings>().BindConfiguration(PasswordR
 builder.Services.AddOptions<SessionCookieSettings>().BindConfiguration(SessionCookieSettings.Section).ValidateDataAnnotations()
     .Validate(s => s.SameSite != SameSiteMode.None || s.Secure, "SessionCookies:SameSite=None reikalauja Secure=true.")
     .ValidateOnStart();
+builder.Services.AddOptions<DocumentSettings>().BindConfiguration(DocumentSettings.Section).ValidateDataAnnotations()
+    .Validate(s => s.MaxFileSizeBytes < DocumentsController.UploadRequestLimit, "Documents:MaxFileSizeBytes turi būti mažesnis nei 51 MB.")
+    .ValidateOnStart();
 var corsSettings = builder.Configuration.GetSection(CorsSettings.Section).Get<CorsSettings>() ?? new CorsSettings();
 builder.Services.AddSingleton(corsSettings);
 
@@ -41,6 +45,7 @@ builder.Services.AddScoped<IHouseholdRepository, HouseholdRepository>();
 builder.Services.AddScoped<IContractRepository, ContractRepository>();
 builder.Services.AddScoped<IProviderRepository, ProviderRepository>();
 builder.Services.AddScoped<IUserRepository, UserRepository>();
+builder.Services.AddScoped<IDocumentRepository, DocumentRepository>();
 
 // Services
 builder.Services.AddSingleton(TimeProvider.System);
@@ -53,6 +58,10 @@ builder.Services.AddScoped<IHouseholdService, HouseholdService>();
 builder.Services.AddScoped<IContractService, ContractService>();
 builder.Services.AddScoped<IProviderService, ProviderService>();
 builder.Services.AddScoped<IAdminService, AdminService>();
+builder.Services.AddScoped<IDocumentService, DocumentService>();
+
+// Privati dokumentų saugykla (failų sistema už žiniatinklio šaknies; failai pasiekiami tik per API)
+builder.Services.AddSingleton<IDocumentStorage, LocalDocumentStorage>();
 
 // Autentifikacija: JWT iš HttpOnly sesijos slapuko (Authorization: Bearer antraštė, jei yra, turi pirmenybę)
 builder.Services.AddAuthentication(JwtBearerDefaults.AuthenticationScheme).AddJwtBearer();
