@@ -1,6 +1,6 @@
 "use client";
 
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Download, Eye, FileImage, FileText, Trash2, Upload } from "lucide-react";
 
 import { Alert } from "@/components/ui/alert";
@@ -13,12 +13,14 @@ import {
   DOCUMENT_ACCEPT,
   DOCUMENT_CONTENT_TYPES,
   documentsApi,
+  type ContractCategory,
   type ContractDocument,
   type DocumentType,
 } from "@/lib/api";
 import { DOCUMENT_TYPE_LABELS, formatDateTime, formatFileSize } from "@/lib/contracts/format";
 import { errorMessage } from "@/lib/errors";
 import { downloadDocument } from "./document-file";
+import { DocumentExtractionPanel } from "./document-extraction";
 import { DocumentPreview } from "./document-preview";
 
 /** Numatytoji backend'o riba (`Documents:MaxFileSizeBytes`); galutinai tikrina serveris. */
@@ -31,18 +33,21 @@ function validateFile(file: File): string | null {
   const typeOk = (DOCUMENT_CONTENT_TYPES as readonly string[]).includes(file.type);
   if (!typeOk && !ALLOWED_EXTENSIONS.some((ext) => name.endsWith(ext))) return "Leidžiami tik PDF, JPG ir PNG failai.";
   if (file.size === 0) return "Failas tuščias.";
-  if (file.size > MAX_FILE_SIZE) return `Failas per didelis. Didžiausias leidžiamas dydis – ${formatFileSize(MAX_FILE_SIZE)}.`;
+  if (file.size > MAX_FILE_SIZE)
+    return `Failas per didelis. Didžiausias leidžiamas dydis – ${formatFileSize(MAX_FILE_SIZE)}.`;
   return null;
 }
 
 interface ContractDocumentsProps {
   householdId: string;
   contractId: string;
+  /** Sutarties paslauga – pagal ją parenkama AI ištraukimo schema. */
+  category: ContractCategory;
   initialDocuments: ContractDocument[];
 }
 
 /** Sutarties dokumentai: įkėlimas, peržiūra, atsisiuntimas ir trynimas. */
-export function ContractDocuments({ householdId, contractId, initialDocuments }: ContractDocumentsProps) {
+export function ContractDocuments({ householdId, contractId, category, initialDocuments }: ContractDocumentsProps) {
   const [documents, setDocuments] = useState(initialDocuments);
   const [type, setType] = useState<DocumentType>("Bill");
   const [file, setFile] = useState<File | null>(null);
@@ -50,7 +55,20 @@ export function ContractDocuments({ householdId, contractId, initialDocuments }:
   const [busyId, setBusyId] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [preview, setPreview] = useState<ContractDocument | null>(null);
+  const [extractionEnabled, setExtractionEnabled] = useState(false);
   const fileInput = useRef<HTMLInputElement>(null);
+
+  // AI ištraukimas rodomas tik jei jis įjungtas serveryje ir palaiko šią paslaugą.
+  useEffect(() => {
+    let active = true;
+    documentsApi
+      .extractionCapabilities()
+      .then((c) => active && setExtractionEnabled(c.enabled && c.categories.includes(category)))
+      .catch(() => active && setExtractionEnabled(false));
+    return () => {
+      active = false;
+    };
+  }, [category]);
 
   function onFileChange(selected: File | null) {
     setError(selected ? validateFile(selected) : null);
@@ -112,6 +130,8 @@ export function ContractDocuments({ householdId, contractId, initialDocuments }:
         <CardDescription>
           Sąskaitos ir sutarčių kopijos (PDF, JPG, PNG iki {formatFileSize(MAX_FILE_SIZE)}). Failai saugomi privačiai –
           juos mato tik jūsų namų ūkis.
+          {extractionEnabled &&
+            " Iš įkelto dokumento galima automatiškai ištraukti tiekėją, planą, kainą, naudojimą ir sutarties datas."}
         </CardDescription>
       </CardHeader>
       <CardContent className="grid gap-4">
@@ -152,45 +172,59 @@ export function ContractDocuments({ householdId, contractId, initialDocuments }:
               const Icon = d.contentType === "application/pdf" ? FileText : FileImage;
               const busy = busyId === d.id;
               return (
-                <li key={d.id} className="flex items-center gap-3 py-2">
-                  <Icon className="size-4 shrink-0 text-muted-foreground" />
-                  <div className="min-w-0 flex-1">
-                    <button
-                      type="button"
-                      className="block max-w-full truncate text-left font-medium hover:underline"
-                      onClick={() => setPreview(d)}
-                    >
-                      {d.fileName}
-                    </button>
-                    <div className="text-muted-foreground">
-                      {DOCUMENT_TYPE_LABELS[d.type]} · {formatFileSize(d.sizeBytes)} · {formatDateTime(d.createdAt)}
+                <li key={d.id} className="grid gap-2 py-2">
+                  <div className="flex items-center gap-3">
+                    <Icon className="size-4 shrink-0 text-muted-foreground" />
+                    <div className="min-w-0 flex-1">
+                      <button
+                        type="button"
+                        className="block max-w-full truncate text-left font-medium hover:underline"
+                        onClick={() => setPreview(d)}
+                      >
+                        {d.fileName}
+                      </button>
+                      <div className="text-muted-foreground">
+                        {DOCUMENT_TYPE_LABELS[d.type]} · {formatFileSize(d.sizeBytes)} · {formatDateTime(d.createdAt)}
+                      </div>
+                    </div>
+                    <div className="flex shrink-0 gap-1">
+                      <Button
+                        variant="ghost"
+                        size="icon"
+                        aria-label="Peržiūrėti"
+                        title="Peržiūrėti"
+                        onClick={() => setPreview(d)}
+                      >
+                        <Eye />
+                      </Button>
+                      <Button
+                        variant="ghost"
+                        size="icon"
+                        aria-label="Atsisiųsti"
+                        title="Atsisiųsti"
+                        disabled={busy}
+                        onClick={() => void onDownload(d)}
+                      >
+                        <Download />
+                      </Button>
+                      <Button
+                        variant="ghost"
+                        size="icon"
+                        aria-label="Ištrinti"
+                        title="Ištrinti"
+                        disabled={busy}
+                        onClick={() => void onDelete(d)}
+                      >
+                        <Trash2 />
+                      </Button>
                     </div>
                   </div>
-                  <div className="flex shrink-0 gap-1">
-                    <Button variant="ghost" size="icon" aria-label="Peržiūrėti" title="Peržiūrėti" onClick={() => setPreview(d)}>
-                      <Eye />
-                    </Button>
-                    <Button
-                      variant="ghost"
-                      size="icon"
-                      aria-label="Atsisiųsti"
-                      title="Atsisiųsti"
-                      disabled={busy}
-                      onClick={() => void onDownload(d)}
-                    >
-                      <Download />
-                    </Button>
-                    <Button
-                      variant="ghost"
-                      size="icon"
-                      aria-label="Ištrinti"
-                      title="Ištrinti"
-                      disabled={busy}
-                      onClick={() => void onDelete(d)}
-                    >
-                      <Trash2 />
-                    </Button>
-                  </div>
+                  <DocumentExtractionPanel
+                    householdId={householdId}
+                    documentId={d.id}
+                    initialStatus={d.extractionStatus}
+                    enabled={extractionEnabled}
+                  />
                 </li>
               );
             })}

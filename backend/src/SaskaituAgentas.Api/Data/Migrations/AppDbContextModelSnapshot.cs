@@ -193,6 +193,89 @@ namespace SaskaituAgentas.Api.Data.Migrations
                     b.ToTable("documents", (string)null);
                 });
 
+            modelBuilder.Entity("SaskaituAgentas.Api.Models.DocumentExtraction", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<int>("Attempts")
+                        .HasColumnType("integer")
+                        .HasColumnName("attempts");
+
+                    b.Property<string>("Category")
+                        .IsRequired()
+                        .HasMaxLength(32)
+                        .HasColumnType("character varying(32)")
+                        .HasColumnName("category");
+
+                    b.Property<DateTimeOffset?>("CompletedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("completed_at");
+
+                    b.Property<DateTimeOffset>("CreatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("created_at");
+
+                    b.Property<Guid>("DocumentId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("document_id");
+
+                    b.Property<string>("Error")
+                        .HasMaxLength(1000)
+                        .HasColumnType("character varying(1000)")
+                        .HasColumnName("error");
+
+                    b.Property<string>("ExtractedText")
+                        .HasColumnType("text")
+                        .HasColumnName("extracted_text");
+
+                    b.Property<int?>("InputTokens")
+                        .HasColumnType("integer")
+                        .HasColumnName("input_tokens");
+
+                    b.Property<string>("Model")
+                        .HasMaxLength(100)
+                        .HasColumnType("character varying(100)")
+                        .HasColumnName("model");
+
+                    b.Property<int?>("OutputTokens")
+                        .HasColumnType("integer")
+                        .HasColumnName("output_tokens");
+
+                    b.Property<string>("ResultJson")
+                        .HasColumnType("jsonb")
+                        .HasColumnName("result_json");
+
+                    b.Property<string>("Status")
+                        .IsRequired()
+                        .HasMaxLength(32)
+                        .HasColumnType("character varying(32)")
+                        .HasColumnName("status");
+
+                    b.Property<string>("TextSource")
+                        .HasMaxLength(32)
+                        .HasColumnType("character varying(32)")
+                        .HasColumnName("text_source");
+
+                    b.Property<DateTimeOffset>("UpdatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("updated_at");
+
+                    b.HasKey("Id")
+                        .HasName("pk_document_extractions");
+
+                    b.HasIndex("DocumentId")
+                        .IsUnique()
+                        .HasDatabaseName("ix_document_extractions_document_id");
+
+                    b.HasIndex("Status")
+                        .HasDatabaseName("ix_document_extractions_status");
+
+                    b.ToTable("document_extractions", (string)null);
+                });
+
             modelBuilder.Entity("SaskaituAgentas.Api.Models.Household", b =>
                 {
                     b.Property<Guid>("Id")
@@ -608,6 +691,18 @@ namespace SaskaituAgentas.Api.Data.Migrations
                     b.Navigation("UploadedByUser");
                 });
 
+            modelBuilder.Entity("SaskaituAgentas.Api.Models.DocumentExtraction", b =>
+                {
+                    b.HasOne("SaskaituAgentas.Api.Models.Document", "Document")
+                        .WithOne("Extraction")
+                        .HasForeignKey("SaskaituAgentas.Api.Models.DocumentExtraction", "DocumentId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired()
+                        .HasConstraintName("fk_document_extractions_documents_document_id");
+
+                    b.Navigation("Document");
+                });
+
             modelBuilder.Entity("SaskaituAgentas.Api.Models.PasswordResetToken", b =>
                 {
                     b.HasOne("SaskaituAgentas.Api.Models.User", "User")
@@ -647,6 +742,11 @@ namespace SaskaituAgentas.Api.Data.Migrations
             modelBuilder.Entity("SaskaituAgentas.Api.Models.Contract", b =>
                 {
                     b.Navigation("Documents");
+                });
+
+            modelBuilder.Entity("SaskaituAgentas.Api.Models.Document", b =>
+                {
+                    b.Navigation("Extraction");
                 });
 
             modelBuilder.Entity("SaskaituAgentas.Api.Models.Household", b =>

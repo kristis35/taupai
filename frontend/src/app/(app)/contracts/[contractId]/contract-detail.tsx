@@ -173,7 +173,12 @@ export function ContractDetailView({ contractId }: { contractId: string }) {
       </Card>
 
       {user && (
-        <ContractDocuments householdId={user.householdId} contractId={contract.id} initialDocuments={documents} />
+        <ContractDocuments
+          householdId={user.householdId}
+          contractId={contract.id}
+          category={contract.category}
+          initialDocuments={documents}
+        />
       )}
     </div>
   );

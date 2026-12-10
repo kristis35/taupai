@@ -9,6 +9,7 @@ using SaskaituAgentas.Api.Auth;
 using SaskaituAgentas.Api.Configuration;
 using SaskaituAgentas.Api.Controllers;
 using SaskaituAgentas.Api.Data;
+using SaskaituAgentas.Api.Extraction;
 using SaskaituAgentas.Api.Models;
 using SaskaituAgentas.Api.Repositories;
 using SaskaituAgentas.Api.Services;
@@ -37,6 +38,7 @@ builder.Services.AddOptions<SessionCookieSettings>().BindConfiguration(SessionCo
 builder.Services.AddOptions<DocumentSettings>().BindConfiguration(DocumentSettings.Section).ValidateDataAnnotations()
     .Validate(s => s.MaxFileSizeBytes < DocumentsController.UploadRequestLimit, "Documents:MaxFileSizeBytes turi būti mažesnis nei 51 MB.")
     .ValidateOnStart();
+builder.Services.AddOptions<AiSettings>().BindConfiguration(AiSettings.Section).ValidateDataAnnotations().ValidateOnStart();
 var corsSettings = builder.Configuration.GetSection(CorsSettings.Section).Get<CorsSettings>() ?? new CorsSettings();
 builder.Services.AddSingleton(corsSettings);
 
@@ -62,6 +64,14 @@ builder.Services.AddScoped<IDocumentService, DocumentService>();
 
 // Privati dokumentų saugykla (failų sistema už žiniatinklio šaknies; failai pasiekiami tik per API)
 builder.Services.AddSingleton<IDocumentStorage, LocalDocumentStorage>();
+
+// AI dokumentų duomenų ištraukimas: PDF teksto sluoksnis → Claude API (struktūrizuotas atsakymas), fone
+builder.Services.AddScoped<IDocumentExtractionService, DocumentExtractionService>();
+builder.Services.AddSingleton<IDocumentTextExtractor, PdfPigTextExtractor>();
+builder.Services.AddSingleton<IDocumentAiExtractor, AnthropicDocumentAiExtractor>();
+builder.Services.AddSingleton<IExtractionQueue, ExtractionQueue>();
+builder.Services.AddScoped<ExtractionProcessor>();
+builder.Services.AddHostedService<ExtractionWorker>();
 
 // Autentifikacija: JWT iš HttpOnly sesijos slapuko (Authorization: Bearer antraštė, jei yra, turi pirmenybę)
 builder.Services.AddAuthentication(JwtBearerDefaults.AuthenticationScheme).AddJwtBearer();

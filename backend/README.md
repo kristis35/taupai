@@ -69,6 +69,9 @@ vietoje `:`. Šablonas – [`.env.example`](.env.example).
 | `Admin__Emails` | El. paštai (per kablelį), kurie registruojantis / prisijungiant gauna `Admin` vaidmenį |
 | `Documents__StoragePath` | Privačios dokumentų saugyklos katalogas (numatytai `storage/documents` API kataloge) |
 | `Documents__MaxFileSizeBytes` | Didžiausias įkeliamo failo dydis (numatytai 10 MB, ne daugiau nei 50 MB) |
+| `Ai__ApiKey` | Anthropic (Claude API) raktas dokumentų duomenų ištraukimui; tuščias – imamas `ANTHROPIC_API_KEY`, o be jo ištraukimas išjungtas |
+| `Ai__Model` | Modelis (numatytai `claude-opus-5-5`) |
+| `Ai__MaxConcurrency` | Kiek dokumentų apdorojama vienu metu (numatytai 2) |
 | `RateLimiting__AuthPermitsPerMinute` | `/api/auth/*` užklausų limitas vienam IP (numatytai 20/min) |
 
 Nustatymai validuojami paleidžiant – pvz. per trumpas `Jwt:SigningKey` neleidžia API startuoti.
@@ -157,7 +160,9 @@ dotnet ef database update -p src/SaskaituAgentas.Api
 | POST | `/api/households/{id}/documents` | Įkėlimas (`multipart/form-data`: `file`, `type`, `contractId?`) 🔒 |
 | GET/DELETE | `/api/households/{id}/documents/{documentId}` | Dokumento metaduomenys / trynimas 🔒 |
 | GET | `/api/households/{id}/documents/{documentId}/content?download=` | Peržiūra (`inline`) arba atsisiuntimas (`download=true`) 🔒 |
-
+| GET | `/api/extraction/capabilities` | Ar AI ištraukimas įjungtas ir kokioms paslaugoms 🔒 |
+| POST | `/api/households/{id}/documents/{documentId}/extraction` | Paleisti AI duomenų ištraukimą (`{ category? }`), 202 🔒 |
+| GET | `/api/households/{id}/documents/{documentId}/extraction` | Ištraukimo būsena ir rezultatas 🔒 |
 | GET | `/api/admin/users?search=&skip=&take=` | Vartotojų sąrašas 🔒 `Admin` |
 | PUT | `/api/admin/users/{id}/role` | Vartotojo vaidmuo (`Customer` / `Admin`) 🔒 `Admin` |
 | GET | `/api/admin/households/{id}/documents` | Bet kurio namų ūkio dokumentai 🔒 `Admin` |
@@ -200,3 +205,31 @@ Namų ūkio nustatymai: `name`, `city` (neprivaloma), `residentCount` (1–20, n
 - Ištrynus dokumentą ar namų ūkį, failai pašalinami ir iš saugyklos.
 - Saugykla – `IDocumentStorage` (dabar `LocalDocumentStorage`); produkcijoje katalogas turi būti nuolatiniame tome
   arba pakeistas S3 tipo privačia saugykla.
+
+### AI duomenų ištraukimas iš dokumentų
+
+Iš įkeltos sąskaitos ar sutarties (elektra, mobilusis ryšys, internetas) ištraukiami tiekėjas, planas, kaina,
+naudojimas ir sutarties datos – tik tie, kurie dokumente pateikti (kitų laukų reikšmė `null`).
+
+- **Teksto ištraukimas** (`Extraction/DocumentTextExtractor.cs`, PdfPig): PDF su teksto sluoksniu AI siunčiamas kaip
+  tekstas (pigiau, tekstas išsaugomas `extracted_text`). Skenuotas PDF (teksto mažiau nei `Ai:MinPdfTextChars`) ir
+  JPG/PNG siunčiami kaip failas – AI pats atpažįsta tekstą. `textSource` atsakyme: `PdfText` arba `File`.
+- **AI** (`Extraction/AnthropicDocumentAiExtractor.cs`): Claude API su struktūrizuotu atsakymu (JSON schema), todėl
+  atsakymas visada atitinka schemą. Įjungtas serverio pusės atsarginis modelis (`fallbacks: "default"`), jei
+  saugumo filtras atsisakytų apdoroti dokumentą. Dokumento turinys laikomas nepatikimais duomenimis.
+- **Schemos** (`Extraction/ExtractionSchemas.cs`) – atskiros elektrai, mobiliajam ryšiui ir internetui. Bendra dalis:
+  `documentKind`, `matchesCategory`, `provider`, `planName`, `contractNumber`, `customerNumber`, `documentDate`,
+  `billingPeriod`, `pricing` (mėnesio kaina, mokėtina suma, nuolaida), `contractTerms` (pradžia, pabaiga, terminas,
+  pratęsimas, įspėjimas, nutraukimo mokestis), `confidence`, `notes`. Paslaugai būdingi `plan` ir `usage`:
+  - elektra – kainos tipas, laiko zonos, kaina už kWh (dieninė / naktinė / persiuntimo), pastovusis mokestis;
+    suvartota kWh (iš viso, dieninė, naktinė, per metus), sumos už energiją ir persiuntimą;
+  - mobilusis ryšys – numerių skaičius, duomenys / pokalbiai / SMS (arba neriboti), ES tarptinklinis, 5G;
+    išnaudota, papildomi mokesčiai, įrenginio įmokos;
+  - internetas – technologija, greičiai (Mb/s), duomenų limitas, TV, įrangos nuoma; išnaudota, papildomi mokesčiai.
+- **Patikra** (`ExtractionResultSanitizer`): netikros datos, neigiami skaičiai ir tušti tekstai pakeičiami `null`.
+- **Apdorojimas fone**: `POST` grąžina 202 (`Pending`), `ExtractionWorker` apdoroja eilę (`Processing` →
+  `Completed` / `Failed`). Paleidus API iš naujo nebaigti ištraukimai grąžinami į eilę (iki 3 bandymų). Kol
+  apdorojama, pakartotinis `POST` → 409. Kategorija – iš užklausos arba susietos sutarties; TV ir prenumeratoms → 400.
+  Be API rakto → 503.
+- Rezultatas saugomas lentelėje `document_extractions` (`result_json` – `jsonb`), ištrinamas kartu su dokumentu.
+  Dokumentų sąraše grąžinamas `extractionStatus`.

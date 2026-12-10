@@ -33,7 +33,7 @@ public class ContractRepository(AppDbContext db) : IContractRepository
     public Task<Contract?> GetDetailAsync(Guid householdId, Guid contractId, CancellationToken ct = default) =>
         db.Contracts.AsNoTracking()
             .Include(c => c.Provider)
-            .Include(c => c.Documents.OrderByDescending(d => d.CreatedAt))
+            .Include(c => c.Documents.OrderByDescending(d => d.CreatedAt)).ThenInclude(d => d.Extraction)
             .FirstOrDefaultAsync(c => c.HouseholdId == householdId && c.Id == contractId, ct);
 
     public Task<int> CountDocumentsAsync(Guid contractId, CancellationToken ct = default) =>
