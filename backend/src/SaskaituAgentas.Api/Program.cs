@@ -38,7 +38,9 @@ builder.Services.AddOptions<SessionCookieSettings>().BindConfiguration(SessionCo
 builder.Services.AddOptions<DocumentSettings>().BindConfiguration(DocumentSettings.Section).ValidateDataAnnotations()
     .Validate(s => s.MaxFileSizeBytes < DocumentsController.UploadRequestLimit, "Documents:MaxFileSizeBytes turi būti mažesnis nei 51 MB.")
     .ValidateOnStart();
-builder.Services.AddOptions<AiSettings>().BindConfiguration(AiSettings.Section).ValidateDataAnnotations().ValidateOnStart();
+builder.Services.AddOptions<AiSettings>().BindConfiguration(AiSettings.Section).ValidateDataAnnotations()
+    .Validate(s => s.JobLease > s.RequestTimeout * 2, "Ai:JobLease turi būti ilgesnis nei du Ai:RequestTimeout (užklausa su pakartojimu).")
+    .ValidateOnStart();
 var corsSettings = builder.Configuration.GetSection(CorsSettings.Section).Get<CorsSettings>() ?? new CorsSettings();
 builder.Services.AddSingleton(corsSettings);
 
@@ -65,7 +67,8 @@ builder.Services.AddScoped<IDocumentService, DocumentService>();
 // Privati dokumentų saugykla (failų sistema už žiniatinklio šaknies; failai pasiekiami tik per API)
 builder.Services.AddSingleton<IDocumentStorage, LocalDocumentStorage>();
 
-// AI dokumentų duomenų ištraukimas: PDF teksto sluoksnis → Claude API (struktūrizuotas atsakymas), fone
+// AI dokumentų duomenų ištraukimas: PDF teksto sluoksnis → Claude API (struktūrizuotas atsakymas).
+// Užduotys saugomos DB ir vykdomos fone (kartojant laikinas klaidas); vartotojas rezultatą patvirtina ar pataiso.
 builder.Services.AddScoped<IDocumentExtractionService, DocumentExtractionService>();
 builder.Services.AddSingleton<IDocumentTextExtractor, PdfPigTextExtractor>();
 builder.Services.AddSingleton<IDocumentAiExtractor, AnthropicDocumentAiExtractor>();

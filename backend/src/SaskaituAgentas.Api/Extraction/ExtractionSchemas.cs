@@ -28,7 +28,54 @@ public static class ExtractionSchemas
 
     // ---------- Bendra dalis ----------
 
-    private static JsonObject Build(JsonObject plan, JsonObject usage) => Obj(new()
+    /// <summary>
+    /// Laukai, kuriuos vartotojas tikrina ir gali taisyti (visų reikšmių keliai, pvz. <c>pricing.monthlyCost</c>),
+    /// be AI vertinimo laukų (<c>confidence</c>, <c>uncertainFields</c>).
+    /// </summary>
+    public static IReadOnlyList<string> FieldPaths(ContractCategory category) => LeafPaths(For(category))
+        .Where(p => p is not ("confidence" or "uncertainFields"))
+        .ToList();
+
+    private static JsonObject Build(JsonObject plan, JsonObject usage)
+    {
+        var schema = BuildFields(plan, usage);
+        var props = (JsonObject)schema["properties"]!;
+        // Laukų patikimumas: AI pažymi abejotinas reikšmes – patikros ekrane jos paryškinamos.
+        var paths = LeafPaths(schema).Where(p => p is not ("confidence" or "notes" or "matchesCategory")).ToList();
+        props["uncertainFields"] = new JsonObject
+        {
+            ["type"] = "array",
+            ["items"] = new JsonObject
+            {
+                ["type"] = "string",
+                ["enum"] = new JsonArray(paths.Select(p => (JsonNode?)JsonValue.Create(p)).ToArray()),
+            },
+            ["description"] = "Paths of filled fields whose value you are not sure about (hard to read, ambiguous, "
+                + "or derived rather than stated). Empty array if all filled values are clearly stated.",
+        };
+        ((JsonArray)schema["required"]!).Add("uncertainFields");
+        return schema;
+    }
+
+    /// <summary>Visų lapų (ne objektų) keliai schemoje, pvz. <c>provider.name</c>.</summary>
+    private static IEnumerable<string> LeafPaths(JsonObject schema, string prefix = "")
+    {
+        if (schema["properties"] is not JsonObject props) yield break;
+        foreach (var (key, value) in props)
+        {
+            var path = prefix + key;
+            if (value is JsonObject child && child["properties"] is not null)
+            {
+                foreach (var p in LeafPaths(child, path + ".")) yield return p;
+            }
+            else
+            {
+                yield return path;
+            }
+        }
+    }
+
+    private static JsonObject BuildFields(JsonObject plan, JsonObject usage) => Obj(new()
     {
         ["documentKind"] = Enum("Document kind: bill (sąskaita), contract (sutartis or its annex), offer (pasiūlymas/kainoraštis), other.",
             nullable: false, "bill", "contract", "offer", "other"),

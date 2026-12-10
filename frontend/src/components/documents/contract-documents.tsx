@@ -223,6 +223,7 @@ export function ContractDocuments({ householdId, contractId, category, initialDo
                     householdId={householdId}
                     documentId={d.id}
                     initialStatus={d.extractionStatus}
+                    initialVerification={d.verificationStatus}
                     enabled={extractionEnabled}
                   />
                 </li>
