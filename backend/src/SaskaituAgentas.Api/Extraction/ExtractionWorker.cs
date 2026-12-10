@@ -1,62 +1,54 @@
-using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Options;
-using SaskaituAgentas.Api.Data;
-using SaskaituAgentas.Api.Models;
 
 namespace SaskaituAgentas.Api.Extraction;
 
-/// <summary>Fone apdoroja ištraukimų eilę (ne daugiau kaip <see cref="AiSettings.MaxConcurrency"/> vienu metu).</summary>
+/// <summary>
+/// Fono darbuotojai (<see cref="AiSettings.MaxConcurrency"/>), kurie ima laukiančias dokumentų apdorojimo užduotis
+/// iš DB (<see cref="ExtractionProcessor.ClaimNextAsync"/>) ir jas vykdo. Užduotis rezervuojama DB lygiu, todėl
+/// galima paleisti kelias API kopijas; nukritusios kopijos užduotis perimama pasibaigus rezervacijai.
+/// </summary>
 public class ExtractionWorker(
     IExtractionQueue queue,
     IServiceScopeFactory scopes,
     IOptions<AiSettings> settings,
     ILogger<ExtractionWorker> logger) : BackgroundService
 {
-    protected override async Task ExecuteAsync(CancellationToken stoppingToken)
-    {
-        await RequeueUnfinishedAsync(stoppingToken);
+    private readonly AiSettings _settings = settings.Value;
 
-        await Parallel.ForEachAsync(
-            queue.ReadAllAsync(stoppingToken),
-            new ParallelOptions { MaxDegreeOfParallelism = settings.Value.MaxConcurrency, CancellationToken = stoppingToken },
-            async (id, ct) =>
+    protected override Task ExecuteAsync(CancellationToken stoppingToken) =>
+        Task.WhenAll(Enumerable.Range(0, _settings.MaxConcurrency).Select(_ => RunAsync(stoppingToken)));
+
+    private async Task RunAsync(CancellationToken stoppingToken)
+    {
+        await Task.Yield();
+        while (!stoppingToken.IsCancellationRequested)
+        {
+            try
             {
+                using var scope = scopes.CreateScope();
+                var processor = scope.ServiceProvider.GetRequiredService<ExtractionProcessor>();
+                if (await processor.ClaimNextAsync(stoppingToken) is { } id)
+                    await processor.ProcessAsync(id, stoppingToken);
+                else
+                    await queue.WaitAsync(_settings.PollInterval, stoppingToken);
+            }
+            catch (OperationCanceledException) when (stoppingToken.IsCancellationRequested)
+            {
+                break; // Stabdoma – nebaigta užduotis grąžinta į eilę (žr. ExtractionProcessor).
+            }
+            catch (Exception e)
+            {
+                // Pvz. DB laikinai nepasiekiama – bandome vėl po pauzės.
+                logger.LogWarning(e, "Dokumentų apdorojimo eilės klaida");
                 try
                 {
-                    using var scope = scopes.CreateScope();
-                    await scope.ServiceProvider.GetRequiredService<ExtractionProcessor>().ProcessAsync(id, ct);
+                    await Task.Delay(_settings.PollInterval, stoppingToken);
                 }
-                catch (OperationCanceledException) when (ct.IsCancellationRequested)
+                catch (OperationCanceledException)
                 {
-                    // Stabdoma – ištraukimas liks Processing ir bus pakartotas kito paleidimo metu.
+                    break;
                 }
-                catch (Exception e)
-                {
-                    logger.LogError(e, "Netikėta klaida apdorojant ištraukimą {ExtractionId}", id);
-                }
-            });
-    }
-
-    /// <summary>Po API paleidimo iš naujo – į eilę grąžinami nebaigti ištraukimai.</summary>
-    private async Task RequeueUnfinishedAsync(CancellationToken ct)
-    {
-        try
-        {
-            using var scope = scopes.CreateScope();
-            var db = scope.ServiceProvider.GetRequiredService<AppDbContext>();
-            var ids = await db.DocumentExtractions
-                .Where(e => e.Status == ExtractionStatus.Pending || e.Status == ExtractionStatus.Processing)
-                .OrderBy(e => e.UpdatedAt)
-                .Select(e => e.Id)
-                .ToListAsync(ct);
-            foreach (var id in ids) queue.Enqueue(id);
-            if (ids.Count > 0)
-                logger.LogInformation("Į eilę grąžinta nebaigtų ištraukimų: {Count}", ids.Count);
-        }
-        catch (Exception e) when (e is not OperationCanceledException)
-        {
-            // Pvz. DB dar nepasiekiama – nauji ištraukimai vis tiek bus apdorojami.
-            logger.LogWarning(e, "Nepavyko įkelti nebaigtų ištraukimų");
+            }
         }
     }
 }

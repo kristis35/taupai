@@ -8,7 +8,7 @@ import { ExpenseSummaryCard } from "@/components/dashboard/expense-summary";
 import { Alert } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
-import { contractsApi, householdsApi, type ExpenseSummary, type Household } from "@/lib/api";
+import { contractsApi, documentsApi, householdsApi, type ExpenseSummary, type Household } from "@/lib/api";
 import { formatMoney } from "@/lib/contracts/format";
 import { errorMessage } from "@/lib/errors";
 
@@ -17,6 +17,7 @@ export function DashboardOverview() {
   const [household, setHousehold] = useState<Household | null>(null);
   const [summary, setSummary] = useState<ExpenseSummary | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const [toReview, setToReview] = useState(0);
   const householdId = user?.householdId;
 
   useEffect(() => {
@@ -26,6 +27,11 @@ export function DashboardOverview() {
   useEffect(() => {
     if (!householdId) return;
     contractsApi.summary(householdId).then(setSummary, (e) => setError(errorMessage(e)));
+    // AI ištraukti, bet dar nepatikrinti dokumentų duomenys (klaida čia nesvarbi – tiesiog nerodome).
+    documentsApi.extractions(householdId).then(
+      (jobs) => setToReview(jobs.filter((j) => j.needsReview).length),
+      () => setToReview(0),
+    );
   }, [householdId]);
 
   const contractCount = summary?.contractCount ?? 0;
@@ -40,6 +46,14 @@ export function DashboardOverview() {
         <p className="text-muted-foreground">Čia matysite savo namų ūkio sutartis ir rastus sutaupymus.</p>
       </div>
       {error && <Alert variant="destructive">{error}</Alert>}
+      {toReview > 0 && (
+        <Alert className="flex flex-wrap items-center justify-between gap-2">
+          <span>AI ištraukė duomenis iš dokumentų, kurie laukia jūsų patikros: {toReview}.</span>
+          <Link href="/documents" className="font-medium underline">
+            Tikrinti
+          </Link>
+        </Alert>
+      )}
       <Card>
         <CardHeader>
           <CardTitle>{household?.name ?? "Namų ūkis"}</CardTitle>

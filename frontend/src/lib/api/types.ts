@@ -150,6 +150,8 @@ export interface ContractDocument {
   createdAt: string;
   /** AI duomenų ištraukimo būsena; null – nepaleistas. */
   extractionStatus: ExtractionStatus | null;
+  /** AI duomenų patikros būsena; null – ištraukimas nepaleistas. */
+  verificationStatus: VerificationStatus | null;
 }
 
 /** Dokumento įkėlimas. `contractId` – neprivalomas susiejimas su sutartimi. */
@@ -159,7 +161,25 @@ export interface UploadDocumentRequest {
   contractId?: string | null;
 }
 
+/** `Pending` – laukia eilėje arba pakartotinio bandymo po laikinos klaidos (`error` ir `nextAttemptAt`). */
 export type ExtractionStatus = "Pending" | "Processing" | "Completed" | "Failed";
+
+export type ExtractionErrorCode =
+  | "AiUnavailable"
+  | "AiNotConfigured"
+  | "AiError"
+  | "InvalidResponse"
+  | "Refused"
+  | "TooLarge"
+  | "UnsupportedFile"
+  | "FileMissing"
+  | "Cancelled"
+  | "Unexpected";
+
+export type ExtractionConfidence = "Low" | "Medium" | "High";
+
+/** Vartotojo patikra: nepatikrinta, patvirtinta be pakeitimų, pataisyta, atmesta. */
+export type VerificationStatus = "Unverified" | "Confirmed" | "Corrected" | "Rejected";
 
 /** `PdfText` – AI siųstas PDF teksto sluoksnis; `File` – pats failas (skenuotas PDF, nuotrauka). */
 export type ExtractionTextSource = "PdfText" | "File";
@@ -197,20 +217,82 @@ export interface ExtractionResult {
   plan: Record<string, string | number | boolean | null>;
   usage: Record<string, string | number | boolean | null>;
   confidence: "high" | "medium" | "low";
+  /** Laukų keliai (pvz. `pricing.monthlyCost`), kurių reikšme AI abejoja. */
+  uncertainFields: string[];
   notes: string | null;
 }
 
 export interface DocumentExtraction {
   documentId: string;
+  contractId: string | null;
   category: ContractCategory;
   status: ExtractionStatus;
   textSource: ExtractionTextSource | null;
+  /** AI rezultatas (nekeičiamas). */
   result: ExtractionResult | null;
+  /** Paskutinė klaida; kai `status` – `Pending`, bus bandoma dar kartą `nextAttemptAt`. */
   error: string | null;
+  errorCode: ExtractionErrorCode | null;
+  attempts: number;
+  maxAttempts: number;
+  nextAttemptAt: string | null;
+  confidence: ExtractionConfidence | null;
+  uncertainFields: string[];
+  /** Duomenys ištraukti, bet dar nepatikrinti. */
+  needsReview: boolean;
+  verificationStatus: VerificationStatus;
+  /** Vartotojo patvirtinti / pataisyti duomenys. */
+  verifiedResult: ExtractionResult | null;
+  correctedFields: string[];
+  verifiedAt: string | null;
+  verifiedBy: string | null;
+  appliedToContractAt: string | null;
   createdAt: string;
   updatedAt: string;
   completedAt: string | null;
 }
+
+/** Namų ūkio dokumentų apdorojimo užduočių sąrašo eilutė. */
+export interface DocumentExtractionSummary {
+  documentId: string;
+  fileName: string;
+  documentType: DocumentType;
+  contractId: string | null;
+  contractProviderName: string | null;
+  category: ContractCategory;
+  status: ExtractionStatus;
+  error: string | null;
+  errorCode: ExtractionErrorCode | null;
+  attempts: number;
+  nextAttemptAt: string | null;
+  confidence: ExtractionConfidence | null;
+  uncertainFieldCount: number;
+  needsReview: boolean;
+  verificationStatus: VerificationStatus;
+  updatedAt: string;
+}
+
+/** Sutarties laukai, kuriuos galima atnaujinti iš patvirtintų dokumento duomenų. */
+export type ContractField =
+  | "ProviderName"
+  | "PlanName"
+  | "ContractNumber"
+  | "MonthlyCost"
+  | "StartDate"
+  | "EndDate"
+  | "DiscountEndDate"
+  | "MonthlyCostAfterDiscount"
+  | "TerminationFee"
+  | "TerminationTerms";
+
+/** Patvirtinimas (su pataisymais) arba atmetimas. `result` – be `confidence` ir `uncertainFields`. */
+export type ReviewExtractionRequest =
+  | {
+      action: "Confirm";
+      result: Omit<ExtractionResult, "confidence" | "uncertainFields">;
+      applyToContract?: ContractField[];
+    }
+  | { action: "Reject" };
 
 export interface ExtractionCapabilities {
   enabled: boolean;

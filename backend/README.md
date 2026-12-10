@@ -72,6 +72,11 @@ vietoje `:`. Šablonas – [`.env.example`](.env.example).
 | `Ai__ApiKey` | Anthropic (Claude API) raktas dokumentų duomenų ištraukimui; tuščias – imamas `ANTHROPIC_API_KEY`, o be jo ištraukimas išjungtas |
 | `Ai__Model` | Modelis (numatytai `claude-opus-5-5`) |
 | `Ai__MaxConcurrency` | Kiek dokumentų apdorojama vienu metu (numatytai 2) |
+| `Ai__MaxAttempts` | Kiek kartų bandoma apdoroti dokumentą, kol užduotis baigiama klaida (numatytai 4; kartojamos tik laikinos klaidos) |
+| `Ai__RetryBaseDelay` / `Ai__RetryMaxDelay` | Pauzė prieš pakartojimą, dvigubinama kiekvieną kartą (numatytai `00:00:30` / `00:15:00`) |
+| `Ai__RequestTimeout` | Vienos Claude API užklausos laiko limitas (numatytai `00:05:00`) |
+| `Ai__JobLease` | Kiek laiko užduotis rezervuojama apdorojančiai API kopijai; nukritus – perimama kitos (numatytai `00:15:00`) |
+| `Ai__PollInterval` | Kas kiek laiko tikrinama užduočių eilė DB (numatytai `00:00:10`) |
 | `RateLimiting__AuthPermitsPerMinute` | `/api/auth/*` užklausų limitas vienam IP (numatytai 20/min) |
 
 Nustatymai validuojami paleidžiant – pvz. per trumpas `Jwt:SigningKey` neleidžia API startuoti.
@@ -162,7 +167,10 @@ dotnet ef database update -p src/SaskaituAgentas.Api
 | GET | `/api/households/{id}/documents/{documentId}/content?download=` | Peržiūra (`inline`) arba atsisiuntimas (`download=true`) 🔒 |
 | GET | `/api/extraction/capabilities` | Ar AI ištraukimas įjungtas ir kokioms paslaugoms 🔒 |
 | POST | `/api/households/{id}/documents/{documentId}/extraction` | Paleisti AI duomenų ištraukimą (`{ category? }`), 202 🔒 |
-| GET | `/api/households/{id}/documents/{documentId}/extraction` | Ištraukimo būsena ir rezultatas 🔒 |
+| GET | `/api/households/{id}/documents/{documentId}/extraction` | Ištraukimo būsena, AI rezultatas, patikimumas ir patikros būsena 🔒 |
+| POST | `/api/households/{id}/documents/{documentId}/extraction/cancel` | Atšaukti eilėje laukiantį apdorojimą 🔒 |
+| PUT | `/api/households/{id}/documents/{documentId}/extraction/review` | Patvirtinti / pataisyti (`Confirm`, `result`, `applyToContract`) arba atmesti (`Reject`) AI duomenis 🔒 |
+| GET | `/api/households/{id}/extractions` | Namų ūkio dokumentų apdorojimo užduotys ir laukiantys patikros 🔒 |
 | GET | `/api/admin/users?search=&skip=&take=` | Vartotojų sąrašas 🔒 `Admin` |
 | PUT | `/api/admin/users/{id}/role` | Vartotojo vaidmuo (`Customer` / `Admin`) 🔒 `Admin` |
 | GET | `/api/admin/households/{id}/documents` | Bet kurio namų ūkio dokumentai 🔒 `Admin` |
@@ -227,9 +235,23 @@ naudojimas ir sutarties datos – tik tie, kurie dokumente pateikti (kitų lauk�
     išnaudota, papildomi mokesčiai, įrenginio įmokos;
   - internetas – technologija, greičiai (Mb/s), duomenų limitas, TV, įrangos nuoma; išnaudota, papildomi mokesčiai.
 - **Patikra** (`ExtractionResultSanitizer`): netikros datos, neigiami skaičiai ir tušti tekstai pakeičiami `null`.
-- **Apdorojimas fone**: `POST` grąžina 202 (`Pending`), `ExtractionWorker` apdoroja eilę (`Processing` →
-  `Completed` / `Failed`). Paleidus API iš naujo nebaigti ištraukimai grąžinami į eilę (iki 3 bandymų). Kol
-  apdorojama, pakartotinis `POST` → 409. Kategorija – iš užklausos arba susietos sutarties; TV ir prenumeratoms → 400.
-  Be API rakto → 503.
-- Rezultatas saugomas lentelėje `document_extractions` (`result_json` – `jsonb`), ištrinamas kartu su dokumentu.
-  Dokumentų sąraše grąžinamas `extractionStatus`.
+- **Apdorojimo užduotys** (`ExtractionProcessor`, `ExtractionWorker`): `POST` grąžina 202 (`Pending`). Užduotys
+  saugomos DB; darbuotojai (`Ai:MaxConcurrency`) jas rezervuoja `UPDATE … FOR UPDATE SKIP LOCKED` užklausa
+  (`locked_until`), todėl galima paleisti kelias API kopijas, o nukritusios kopijos užduotis perimama pasibaigus
+  rezervacijai. Stabdant API nebaigta užduotis grąžinama į eilę. Kol apdorojama, pakartotinis `POST` → 409;
+  laukiančią užduotį galima atšaukti (`…/extraction/cancel`). Kategorija – iš užklausos arba susietos sutarties;
+  TV ir prenumeratoms → 400. Be API rakto → 503.
+- **Klaidos**: kiekviena klaida turi kodą (`errorCode`) ir vartotojui skirtą pranešimą (`error`). Laikinos
+  (`AiUnavailable` – 429 / 5xx / tinklas / laiko limitas, `InvalidResponse`, `Unexpected`) kartojamos su didėjančia
+  pauze (`nextAttemptAt`, iki `Ai:MaxAttempts` bandymų); kitos (`Refused`, `TooLarge`, `UnsupportedFile`,
+  `FileMissing`, `AiError`, `AiNotConfigured`) užduotį baigia `Failed` iš karto.
+- **Patikimumas**: AI grąžina bendrą `confidence` ir `uncertainFields` (laukų keliai, kuriais abejoja); jie saugomi
+  stulpeliuose `confidence`, `uncertain_fields`.
+- **Vartotojo patikra** (`PUT …/extraction/review`): `Confirm` su visais duomenimis – patikrinama pagal schemą,
+  išsaugoma `verified_result_json` (AI rezultatas `result_json` lieka nepakeistas), pakeisti laukai –
+  `corrected_fields`, būsena `Confirmed` arba `Corrected`; `applyToContract` – susietos sutarties laukai
+  (teikėjas, planas, kaina, datos, nuolaida, nutraukimo sąlygos), kuriuos atnaujinti patvirtintomis reikšmėmis
+  (per tą pačią validaciją kaip sutarties redagavimas). `Reject` – `Rejected`. Paleidus ištraukimą iš naujo patikra
+  nunulinama.
+- Rezultatas saugomas lentelėje `document_extractions` (`jsonb`), ištrinamas kartu su dokumentu.
+  Dokumentų sąraše grąžinami `extractionStatus` ir `verificationStatus`.

@@ -11,11 +11,14 @@ public record DocumentResponse(
     string ContentType,
     long SizeBytes,
     DateTimeOffset CreatedAt,
-    ExtractionStatus? ExtractionStatus)
+    ExtractionStatus? ExtractionStatus,
+    /// <summary>AI duomenų patikros būsena (null – ištraukimas nepaleistas).</summary>
+    VerificationStatus? VerificationStatus)
 {
-    /// <remarks><c>extractionStatus</c> užpildomas, jei užklausoje įkeltas <see cref="Document.Extraction"/>.</remarks>
+    /// <remarks>Ištraukimo laukai užpildomi, jei užklausoje įkeltas <see cref="Document.Extraction"/>.</remarks>
     public static DocumentResponse From(Document d) =>
-        new(d.Id, d.ContractId, d.Type, d.FileName, d.ContentType, d.SizeBytes, d.CreatedAt, d.Extraction?.Status);
+        new(d.Id, d.ContractId, d.Type, d.FileName, d.ContentType, d.SizeBytes, d.CreatedAt, d.Extraction?.Status,
+            d.Extraction?.VerificationStatus);
 }
 
 /// <summary>Dokumento įkėlimas (<c>multipart/form-data</c>).</summary>

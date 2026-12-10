@@ -9,6 +9,7 @@ import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } f
 import { documentsApi, type ContractDocument } from "@/lib/api";
 import { DOCUMENT_TYPE_LABELS, formatFileSize } from "@/lib/contracts/format";
 import { errorMessage } from "@/lib/errors";
+import { cn } from "@/lib/utils";
 
 type PreviewState = { kind: "loading" } | { kind: "error"; message: string } | { kind: "loaded"; url: string };
 
@@ -35,7 +36,7 @@ export function DocumentPreview({ householdId, document, onOpenChange, onDownloa
                 {DOCUMENT_TYPE_LABELS[document.type]} · {formatFileSize(document.sizeBytes)}
               </DialogDescription>
             </DialogHeader>
-            <PreviewBody key={document.id} householdId={householdId} document={document} />
+            <DocumentViewer key={document.id} householdId={householdId} document={document} />
             <div className="flex justify-end">
               <Button variant="outline" onClick={() => onDownload(document)}>
                 <Download />
@@ -49,7 +50,16 @@ export function DocumentPreview({ householdId, document, onOpenChange, onDownloa
   );
 }
 
-function PreviewBody({ householdId, document }: { householdId: string; document: ContractDocument }) {
+/** Dokumento turinys (PDF ar paveikslėlis) iš `blob:` URL. `heightClass` – aukštis, numatytai `h-[70vh]`. */
+export function DocumentViewer({
+  householdId,
+  document,
+  heightClass = "h-[70vh]",
+}: {
+  householdId: string;
+  document: Pick<ContractDocument, "id" | "fileName" | "contentType">;
+  heightClass?: string;
+}) {
   const [state, setState] = useState<PreviewState>({ kind: "loading" });
 
   useEffect(() => {
@@ -72,16 +82,18 @@ function PreviewBody({ householdId, document }: { householdId: string; document:
   }, [householdId, document.id]);
 
   if (state.kind === "loading")
-    return <div className="grid h-[70vh] place-items-center text-sm text-muted-foreground">Kraunama…</div>;
+    return <div className={cn("grid place-items-center text-sm text-muted-foreground", heightClass)}>Kraunama…</div>;
   if (state.kind === "error") return <Alert variant="destructive">{state.message}</Alert>;
 
   if (document.contentType === "application/pdf")
-    return <iframe src={state.url} title={document.fileName} className="h-[70vh] w-full rounded-md border bg-muted" />;
+    return (
+      <iframe src={state.url} title={document.fileName} className={cn("w-full rounded-md border bg-muted", heightClass)} />
+    );
 
   return (
-    <div className="grid max-h-[70vh] place-items-center overflow-auto rounded-md border bg-muted">
+    <div className={cn("grid place-items-center overflow-auto rounded-md border bg-muted", heightClass)}>
       {/* eslint-disable-next-line @next/next/no-img-element -- blob: URL, Next.js Image optimizavimas netaikomas */}
-      <img src={state.url} alt={document.fileName} className="max-h-[70vh] w-auto object-contain" />
+      <img src={state.url} alt={document.fileName} className="max-h-full w-auto object-contain" />
     </div>
   );
 }

@@ -1,19 +1,38 @@
-using System.Threading.Channels;
-
 namespace SaskaituAgentas.Api.Extraction;
 
-/// <summary>Laukiančių ištraukimų eilė (atmintyje). Paleidus API iš naujo, neapdoroti ištraukimai įkeliami iš DB.</summary>
+/// <summary>
+/// Signalas fono darbuotojams, kad atsirado nauja užduotis. Pačios užduotys saugomos DB
+/// (<c>document_extractions</c>), todėl signalas neprivalomas: be jo užduotis paimama per
+/// <see cref="AiSettings.PollInterval"/>, o paleidus API iš naujo niekas neprarandama.
+/// </summary>
 public interface IExtractionQueue
 {
-    void Enqueue(Guid extractionId);
-    IAsyncEnumerable<Guid> ReadAllAsync(CancellationToken ct);
+    /// <summary>Pažadina laukiantį darbuotoją (to paties proceso).</summary>
+    void Notify();
+
+    /// <summary>Laukia signalo arba <paramref name="timeout"/>.</summary>
+    Task WaitAsync(TimeSpan timeout, CancellationToken ct);
 }
 
-public class ExtractionQueue : IExtractionQueue
+public sealed class ExtractionQueue : IExtractionQueue, IDisposable
 {
-    private readonly Channel<Guid> _channel = Channel.CreateUnbounded<Guid>(new UnboundedChannelOptions { SingleReader = true });
+    // Ribojama, kad daug signalų iš eilės nepažadintų darbuotojų be reikalo.
+    private const int MaxPendingSignals = 16;
+    private readonly SemaphoreSlim _signal = new(0, MaxPendingSignals);
 
-    public void Enqueue(Guid extractionId) => _channel.Writer.TryWrite(extractionId);
+    public void Notify()
+    {
+        try
+        {
+            _signal.Release();
+        }
+        catch (SemaphoreFullException)
+        {
+            // Darbuotojai ir taip bus pažadinti.
+        }
+    }
 
-    public IAsyncEnumerable<Guid> ReadAllAsync(CancellationToken ct) => _channel.Reader.ReadAllAsync(ct);
+    public Task WaitAsync(TimeSpan timeout, CancellationToken ct) => _signal.WaitAsync(timeout, ct);
+
+    public void Dispose() => _signal.Dispose();
 }
