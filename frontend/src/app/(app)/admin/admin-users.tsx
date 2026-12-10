@@ -70,7 +70,7 @@ export function AdminUsers() {
   return (
     <div className="grid gap-6">
       <div>
-        <h1 className="text-2xl font-semibold tracking-tight">Administravimas</h1>
+        <h1 className="text-2xl font-semibold tracking-tight">Vartotojai</h1>
         <p className="text-muted-foreground">Vartotojai ir jų vaidmenys.</p>
       </div>
       <Card>

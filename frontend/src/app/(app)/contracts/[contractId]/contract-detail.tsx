@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
-import { ArrowLeft, ExternalLink, Pencil, Trash2 } from "lucide-react";
+import { ArrowLeft, ExternalLink, Pencil, PiggyBank, Trash2 } from "lucide-react";
 
 import { useAuth } from "@/components/auth/auth-provider";
 import { ContractStatusBadge } from "@/components/contracts/status-badge";
@@ -21,6 +21,7 @@ import {
   formatMoney,
 } from "@/lib/contracts/format";
 import { errorMessage } from "@/lib/errors";
+import { OFFER_CATEGORIES } from "@/lib/offers/format";
 import { ContractNotFound } from "./contract-not-found";
 import { useContract } from "./use-contract";
 
@@ -75,7 +76,15 @@ export function ContractDetailView({ contractId }: { contractId: string }) {
               {[CATEGORY_LABELS[contract.category], contract.planName].filter(Boolean).join(" · ")}
             </p>
           </div>
-          <div className="flex gap-2">
+          <div className="flex flex-wrap gap-2">
+            {OFFER_CATEGORIES.includes(contract.category) && (
+              <Button asChild>
+                <Link href={`/contracts/${contract.id}/offers`}>
+                  <PiggyBank />
+                  Pigesni pasiūlymai
+                </Link>
+              </Button>
+            )}
             <Button asChild variant="outline">
               <Link href={`/contracts/${contract.id}/edit`}>
                 <Pencil />
