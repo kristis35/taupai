@@ -50,6 +50,7 @@ builder.Services.AddScoped<IContractRepository, ContractRepository>();
 builder.Services.AddScoped<IProviderRepository, ProviderRepository>();
 builder.Services.AddScoped<IUserRepository, UserRepository>();
 builder.Services.AddScoped<IDocumentRepository, DocumentRepository>();
+builder.Services.AddScoped<IOfferRepository, OfferRepository>();
 
 // Services
 builder.Services.AddSingleton(TimeProvider.System);
@@ -63,6 +64,10 @@ builder.Services.AddScoped<IContractService, ContractService>();
 builder.Services.AddScoped<IProviderService, ProviderService>();
 builder.Services.AddScoped<IAdminService, AdminService>();
 builder.Services.AddScoped<IDocumentService, DocumentService>();
+
+// Pasiūlymų katalogas ir pigesnių pasiūlymų rekomendacijos
+builder.Services.AddScoped<IOfferCatalogService, OfferCatalogService>();
+builder.Services.AddScoped<IRecommendationService, RecommendationService>();
 
 // Privati dokumentų saugykla (failų sistema už žiniatinklio šaknies; failai pasiekiami tik per API)
 builder.Services.AddSingleton<IDocumentStorage, LocalDocumentStorage>();

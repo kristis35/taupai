@@ -415,6 +415,377 @@ namespace SaskaituAgentas.Api.Data.Migrations
                     b.ToTable("password_reset_tokens", (string)null);
                 });
 
+            modelBuilder.Entity("SaskaituAgentas.Api.Models.PlanPriceVersion", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<DateOnly>("CheckedAt")
+                        .HasColumnType("date")
+                        .HasColumnName("checked_at");
+
+                    b.Property<DateTimeOffset>("CreatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("created_at");
+
+                    b.Property<int?>("DiscountMonths")
+                        .HasColumnType("integer")
+                        .HasColumnName("discount_months");
+
+                    b.Property<decimal?>("DiscountedMonthlyFee")
+                        .HasPrecision(10, 2)
+                        .HasColumnType("numeric(10,2)")
+                        .HasColumnName("discounted_monthly_fee");
+
+                    b.Property<decimal?>("EnergyPricePerKwh")
+                        .HasPrecision(10, 5)
+                        .HasColumnType("numeric(10,5)")
+                        .HasColumnName("energy_price_per_kwh");
+
+                    b.Property<decimal>("MonthlyFee")
+                        .HasPrecision(10, 2)
+                        .HasColumnType("numeric(10,2)")
+                        .HasColumnName("monthly_fee");
+
+                    b.Property<string>("Notes")
+                        .HasMaxLength(1000)
+                        .HasColumnType("character varying(1000)")
+                        .HasColumnName("notes");
+
+                    b.Property<decimal?>("OneTimeFee")
+                        .HasPrecision(10, 2)
+                        .HasColumnType("numeric(10,2)")
+                        .HasColumnName("one_time_fee");
+
+                    b.Property<Guid>("ServicePlanId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("service_plan_id");
+
+                    b.Property<string>("SourceUrl")
+                        .IsRequired()
+                        .HasMaxLength(500)
+                        .HasColumnType("character varying(500)")
+                        .HasColumnName("source_url");
+
+                    b.Property<DateTimeOffset>("UpdatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("updated_at");
+
+                    b.Property<DateOnly>("ValidFrom")
+                        .HasColumnType("date")
+                        .HasColumnName("valid_from");
+
+                    b.Property<DateOnly?>("ValidTo")
+                        .HasColumnType("date")
+                        .HasColumnName("valid_to");
+
+                    b.HasKey("Id")
+                        .HasName("pk_plan_price_versions");
+
+                    b.HasIndex("ServicePlanId", "ValidFrom")
+                        .IsUnique()
+                        .HasDatabaseName("ix_plan_price_versions_service_plan_id_valid_from");
+
+                    b.ToTable("plan_price_versions", (string)null);
+
+                    b.HasData(
+                        new
+                        {
+                            Id = new Guid("0193b100-0000-7000-8000-000000000001"),
+                            CheckedAt = new DateOnly(2026, 12, 10),
+                            CreatedAt = new DateTimeOffset(new DateTime(2026, 12, 10, 0, 0, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0)),
+                            EnergyPricePerKwh = 0.240m,
+                            MonthlyFee = 0m,
+                            ServicePlanId = new Guid("0193b000-0000-7000-8000-000000000001"),
+                            SourceUrl = "https://ignitis.lt/ankstesnes-elektros-kainos",
+                            UpdatedAt = new DateTimeOffset(new DateTime(2026, 12, 10, 0, 0, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0)),
+                            ValidFrom = new DateOnly(2026, 7, 1),
+                            ValidTo = new DateOnly(2026, 12, 31)
+                        },
+                        new
+                        {
+                            Id = new Guid("0193b100-0000-7000-8000-000000000002"),
+                            CheckedAt = new DateOnly(2026, 12, 10),
+                            CreatedAt = new DateTimeOffset(new DateTime(2026, 12, 10, 0, 0, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0)),
+                            EnergyPricePerKwh = 0.295m,
+                            MonthlyFee = 0m,
+                            ServicePlanId = new Guid("0193b000-0000-7000-8000-000000000001"),
+                            SourceUrl = "https://ignitis.lt/elektra-namams",
+                            UpdatedAt = new DateTimeOffset(new DateTime(2026, 12, 10, 0, 0, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0)),
+                            ValidFrom = new DateOnly(2027, 1, 1),
+                            ValidTo = new DateOnly(2027, 6, 30)
+                        },
+                        new
+                        {
+                            Id = new Guid("0193b100-0000-7000-8000-000000000003"),
+                            CheckedAt = new DateOnly(2026, 12, 10),
+                            CreatedAt = new DateTimeOffset(new DateTime(2026, 12, 10, 0, 0, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0)),
+                            EnergyPricePerKwh = 0.224m,
+                            MonthlyFee = 3.00m,
+                            ServicePlanId = new Guid("0193b000-0000-7000-8000-000000000002"),
+                            SourceUrl = "https://ignitis.lt/ankstesnes-elektros-kainos",
+                            UpdatedAt = new DateTimeOffset(new DateTime(2026, 12, 10, 0, 0, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0)),
+                            ValidFrom = new DateOnly(2026, 7, 1),
+                            ValidTo = new DateOnly(2026, 12, 31)
+                        },
+                        new
+                        {
+                            Id = new Guid("0193b100-0000-7000-8000-000000000004"),
+                            CheckedAt = new DateOnly(2026, 12, 10),
+                            CreatedAt = new DateTimeOffset(new DateTime(2026, 12, 10, 0, 0, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0)),
+                            EnergyPricePerKwh = 0.280m,
+                            MonthlyFee = 3.00m,
+                            ServicePlanId = new Guid("0193b000-0000-7000-8000-000000000002"),
+                            SourceUrl = "https://ignitis.lt/elektra-namams",
+                            UpdatedAt = new DateTimeOffset(new DateTime(2026, 12, 10, 0, 0, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0)),
+                            ValidFrom = new DateOnly(2027, 1, 1),
+                            ValidTo = new DateOnly(2027, 6, 30)
+                        },
+                        new
+                        {
+                            Id = new Guid("0193b100-0000-7000-8000-000000000005"),
+                            CheckedAt = new DateOnly(2026, 12, 10),
+                            CreatedAt = new DateTimeOffset(new DateTime(2026, 12, 10, 0, 0, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0)),
+                            EnergyPricePerKwh = 0.266m,
+                            MonthlyFee = 5.00m,
+                            Notes = "Mėnesio mokestis: „Ignitis“ 2,00 € + ESO plano „Namai“ 3,00 €. kWh kaina – galutinė su persiuntimu ir PVM (nuo 2027-01-01).",
+                            ServicePlanId = new Guid("0193b000-0000-7000-8000-000000000003"),
+                            SourceUrl = "https://ignitis.lt/speciali-elektros-kaina-naujiems-klientams",
+                            UpdatedAt = new DateTimeOffset(new DateTime(2026, 12, 10, 0, 0, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0)),
+                            ValidFrom = new DateOnly(2027, 1, 1)
+                        },
+                        new
+                        {
+                            Id = new Guid("0193b100-0000-7000-8000-000000000010"),
+                            CheckedAt = new DateOnly(2026, 12, 10),
+                            CreatedAt = new DateTimeOffset(new DateTime(2026, 12, 10, 0, 0, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0)),
+                            MonthlyFee = 14.90m,
+                            ServicePlanId = new Guid("0193b000-0000-7000-8000-000000000010"),
+                            SourceUrl = "https://www.telia.lt/privatiems/mobilusis-rysys/planai",
+                            UpdatedAt = new DateTimeOffset(new DateTime(2026, 12, 10, 0, 0, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0)),
+                            ValidFrom = new DateOnly(2026, 12, 10)
+                        },
+                        new
+                        {
+                            Id = new Guid("0193b100-0000-7000-8000-000000000011"),
+                            CheckedAt = new DateOnly(2026, 12, 10),
+                            CreatedAt = new DateTimeOffset(new DateTime(2026, 12, 10, 0, 0, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0)),
+                            MonthlyFee = 19.89m,
+                            ServicePlanId = new Guid("0193b000-0000-7000-8000-000000000011"),
+                            SourceUrl = "https://www.telia.lt/privatiems/mobilusis-rysys/planai",
+                            UpdatedAt = new DateTimeOffset(new DateTime(2026, 12, 10, 0, 0, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0)),
+                            ValidFrom = new DateOnly(2026, 12, 10)
+                        },
+                        new
+                        {
+                            Id = new Guid("0193b100-0000-7000-8000-000000000012"),
+                            CheckedAt = new DateOnly(2026, 12, 10),
+                            CreatedAt = new DateTimeOffset(new DateTime(2026, 12, 10, 0, 0, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0)),
+                            MonthlyFee = 23.90m,
+                            ServicePlanId = new Guid("0193b000-0000-7000-8000-000000000012"),
+                            SourceUrl = "https://www.telia.lt/privatiems/mobilusis-rysys/planai",
+                            UpdatedAt = new DateTimeOffset(new DateTime(2026, 12, 10, 0, 0, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0)),
+                            ValidFrom = new DateOnly(2026, 12, 10)
+                        },
+                        new
+                        {
+                            Id = new Guid("0193b100-0000-7000-8000-000000000013"),
+                            CheckedAt = new DateOnly(2026, 12, 10),
+                            CreatedAt = new DateTimeOffset(new DateTime(2026, 12, 10, 0, 0, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0)),
+                            MonthlyFee = 30.90m,
+                            ServicePlanId = new Guid("0193b000-0000-7000-8000-000000000013"),
+                            SourceUrl = "https://www.telia.lt/privatiems/mobilusis-rysys/planai",
+                            UpdatedAt = new DateTimeOffset(new DateTime(2026, 12, 10, 0, 0, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0)),
+                            ValidFrom = new DateOnly(2026, 12, 10)
+                        },
+                        new
+                        {
+                            Id = new Guid("0193b100-0000-7000-8000-000000000020"),
+                            CheckedAt = new DateOnly(2026, 12, 10),
+                            CreatedAt = new DateTimeOffset(new DateTime(2026, 12, 10, 0, 0, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0)),
+                            MonthlyFee = 13.50m,
+                            ServicePlanId = new Guid("0193b000-0000-7000-8000-000000000020"),
+                            SourceUrl = "https://tele2.lt/privatiems/planai",
+                            UpdatedAt = new DateTimeOffset(new DateTime(2026, 12, 10, 0, 0, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0)),
+                            ValidFrom = new DateOnly(2026, 12, 10)
+                        },
+                        new
+                        {
+                            Id = new Guid("0193b100-0000-7000-8000-000000000021"),
+                            CheckedAt = new DateOnly(2026, 12, 10),
+                            CreatedAt = new DateTimeOffset(new DateTime(2026, 12, 10, 0, 0, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0)),
+                            MonthlyFee = 19.90m,
+                            ServicePlanId = new Guid("0193b000-0000-7000-8000-000000000021"),
+                            SourceUrl = "https://tele2.lt/privatiems/planai",
+                            UpdatedAt = new DateTimeOffset(new DateTime(2026, 12, 10, 0, 0, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0)),
+                            ValidFrom = new DateOnly(2026, 12, 10)
+                        },
+                        new
+                        {
+                            Id = new Guid("0193b100-0000-7000-8000-000000000022"),
+                            CheckedAt = new DateOnly(2026, 12, 10),
+                            CreatedAt = new DateTimeOffset(new DateTime(2026, 12, 10, 0, 0, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0)),
+                            MonthlyFee = 24.90m,
+                            ServicePlanId = new Guid("0193b000-0000-7000-8000-000000000022"),
+                            SourceUrl = "https://tele2.lt/privatiems/planai",
+                            UpdatedAt = new DateTimeOffset(new DateTime(2026, 12, 10, 0, 0, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0)),
+                            ValidFrom = new DateOnly(2026, 12, 10)
+                        },
+                        new
+                        {
+                            Id = new Guid("0193b100-0000-7000-8000-000000000023"),
+                            CheckedAt = new DateOnly(2026, 12, 10),
+                            CreatedAt = new DateTimeOffset(new DateTime(2026, 12, 10, 0, 0, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0)),
+                            MonthlyFee = 27.90m,
+                            ServicePlanId = new Guid("0193b000-0000-7000-8000-000000000023"),
+                            SourceUrl = "https://tele2.lt/privatiems/planai",
+                            UpdatedAt = new DateTimeOffset(new DateTime(2026, 12, 10, 0, 0, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0)),
+                            ValidFrom = new DateOnly(2026, 12, 10)
+                        },
+                        new
+                        {
+                            Id = new Guid("0193b100-0000-7000-8000-000000000030"),
+                            CheckedAt = new DateOnly(2026, 12, 10),
+                            CreatedAt = new DateTimeOffset(new DateTime(2026, 12, 10, 0, 0, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0)),
+                            MonthlyFee = 14.95m,
+                            ServicePlanId = new Guid("0193b000-0000-7000-8000-000000000030"),
+                            SourceUrl = "https://www.telia.lt/privatiems/internetas/namams",
+                            UpdatedAt = new DateTimeOffset(new DateTime(2026, 12, 10, 0, 0, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0)),
+                            ValidFrom = new DateOnly(2026, 12, 10)
+                        },
+                        new
+                        {
+                            Id = new Guid("0193b100-0000-7000-8000-000000000031"),
+                            CheckedAt = new DateOnly(2026, 12, 10),
+                            CreatedAt = new DateTimeOffset(new DateTime(2026, 12, 10, 0, 0, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0)),
+                            MonthlyFee = 18.95m,
+                            ServicePlanId = new Guid("0193b000-0000-7000-8000-000000000031"),
+                            SourceUrl = "https://www.telia.lt/privatiems/internetas/namams",
+                            UpdatedAt = new DateTimeOffset(new DateTime(2026, 12, 10, 0, 0, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0)),
+                            ValidFrom = new DateOnly(2026, 12, 10)
+                        },
+                        new
+                        {
+                            Id = new Guid("0193b100-0000-7000-8000-000000000032"),
+                            CheckedAt = new DateOnly(2026, 12, 10),
+                            CreatedAt = new DateTimeOffset(new DateTime(2026, 12, 10, 0, 0, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0)),
+                            MonthlyFee = 23.95m,
+                            ServicePlanId = new Guid("0193b000-0000-7000-8000-000000000032"),
+                            SourceUrl = "https://www.telia.lt/privatiems/internetas/namams",
+                            UpdatedAt = new DateTimeOffset(new DateTime(2026, 12, 10, 0, 0, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0)),
+                            ValidFrom = new DateOnly(2026, 12, 10)
+                        },
+                        new
+                        {
+                            Id = new Guid("0193b100-0000-7000-8000-000000000033"),
+                            CheckedAt = new DateOnly(2026, 12, 10),
+                            CreatedAt = new DateTimeOffset(new DateTime(2026, 12, 10, 0, 0, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0)),
+                            MonthlyFee = 24.95m,
+                            ServicePlanId = new Guid("0193b000-0000-7000-8000-000000000033"),
+                            SourceUrl = "https://www.telia.lt/privatiems/internetas/namams",
+                            UpdatedAt = new DateTimeOffset(new DateTime(2026, 12, 10, 0, 0, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0)),
+                            ValidFrom = new DateOnly(2026, 12, 10)
+                        },
+                        new
+                        {
+                            Id = new Guid("0193b100-0000-7000-8000-000000000034"),
+                            CheckedAt = new DateOnly(2026, 12, 10),
+                            CreatedAt = new DateTimeOffset(new DateTime(2026, 12, 10, 0, 0, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0)),
+                            MonthlyFee = 17.95m,
+                            ServicePlanId = new Guid("0193b000-0000-7000-8000-000000000034"),
+                            SourceUrl = "https://www.telia.lt/privatiems/internetas/namams",
+                            UpdatedAt = new DateTimeOffset(new DateTime(2026, 12, 10, 0, 0, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0)),
+                            ValidFrom = new DateOnly(2026, 12, 10)
+                        },
+                        new
+                        {
+                            Id = new Guid("0193b100-0000-7000-8000-000000000035"),
+                            CheckedAt = new DateOnly(2026, 12, 10),
+                            CreatedAt = new DateTimeOffset(new DateTime(2026, 12, 10, 0, 0, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0)),
+                            MonthlyFee = 21.95m,
+                            ServicePlanId = new Guid("0193b000-0000-7000-8000-000000000035"),
+                            SourceUrl = "https://www.telia.lt/privatiems/internetas/namams",
+                            UpdatedAt = new DateTimeOffset(new DateTime(2026, 12, 10, 0, 0, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0)),
+                            ValidFrom = new DateOnly(2026, 12, 10)
+                        },
+                        new
+                        {
+                            Id = new Guid("0193b100-0000-7000-8000-000000000036"),
+                            CheckedAt = new DateOnly(2026, 12, 10),
+                            CreatedAt = new DateTimeOffset(new DateTime(2026, 12, 10, 0, 0, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0)),
+                            MonthlyFee = 26.95m,
+                            ServicePlanId = new Guid("0193b000-0000-7000-8000-000000000036"),
+                            SourceUrl = "https://www.telia.lt/privatiems/internetas/namams",
+                            UpdatedAt = new DateTimeOffset(new DateTime(2026, 12, 10, 0, 0, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0)),
+                            ValidFrom = new DateOnly(2026, 12, 10)
+                        },
+                        new
+                        {
+                            Id = new Guid("0193b100-0000-7000-8000-000000000037"),
+                            CheckedAt = new DateOnly(2026, 12, 10),
+                            CreatedAt = new DateTimeOffset(new DateTime(2026, 12, 10, 0, 0, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0)),
+                            MonthlyFee = 32.95m,
+                            ServicePlanId = new Guid("0193b000-0000-7000-8000-000000000037"),
+                            SourceUrl = "https://www.telia.lt/privatiems/internetas/namams",
+                            UpdatedAt = new DateTimeOffset(new DateTime(2026, 12, 10, 0, 0, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0)),
+                            ValidFrom = new DateOnly(2026, 12, 10)
+                        },
+                        new
+                        {
+                            Id = new Guid("0193b100-0000-7000-8000-000000000040"),
+                            CheckedAt = new DateOnly(2026, 12, 10),
+                            CreatedAt = new DateTimeOffset(new DateTime(2026, 12, 10, 0, 0, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0)),
+                            MonthlyFee = 9.99m,
+                            Notes = "Aktyvacijos mokestis 19,95 €.",
+                            OneTimeFee = 19.95m,
+                            ServicePlanId = new Guid("0193b000-0000-7000-8000-000000000040"),
+                            SourceUrl = "https://www.cgates.lt/internetas/sviesolaidinis-internetas/",
+                            UpdatedAt = new DateTimeOffset(new DateTime(2026, 12, 10, 0, 0, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0)),
+                            ValidFrom = new DateOnly(2026, 12, 10)
+                        },
+                        new
+                        {
+                            Id = new Guid("0193b100-0000-7000-8000-000000000041"),
+                            CheckedAt = new DateOnly(2026, 12, 10),
+                            CreatedAt = new DateTimeOffset(new DateTime(2026, 12, 10, 0, 0, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0)),
+                            MonthlyFee = 16.90m,
+                            Notes = "Aktyvacijos mokestis 19,95 €.",
+                            OneTimeFee = 19.95m,
+                            ServicePlanId = new Guid("0193b000-0000-7000-8000-000000000041"),
+                            SourceUrl = "https://www.cgates.lt/internetas/sviesolaidinis-internetas/",
+                            UpdatedAt = new DateTimeOffset(new DateTime(2026, 12, 10, 0, 0, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0)),
+                            ValidFrom = new DateOnly(2026, 12, 10)
+                        },
+                        new
+                        {
+                            Id = new Guid("0193b100-0000-7000-8000-000000000042"),
+                            CheckedAt = new DateOnly(2026, 12, 10),
+                            CreatedAt = new DateTimeOffset(new DateTime(2026, 12, 10, 0, 0, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0)),
+                            MonthlyFee = 18.90m,
+                            Notes = "Aktyvacijos mokestis 19,95 €.",
+                            OneTimeFee = 19.95m,
+                            ServicePlanId = new Guid("0193b000-0000-7000-8000-000000000042"),
+                            SourceUrl = "https://www.cgates.lt/internetas/sviesolaidinis-internetas/",
+                            UpdatedAt = new DateTimeOffset(new DateTime(2026, 12, 10, 0, 0, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0)),
+                            ValidFrom = new DateOnly(2026, 12, 10)
+                        },
+                        new
+                        {
+                            Id = new Guid("0193b100-0000-7000-8000-000000000043"),
+                            CheckedAt = new DateOnly(2026, 12, 10),
+                            CreatedAt = new DateTimeOffset(new DateTime(2026, 12, 10, 0, 0, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0)),
+                            MonthlyFee = 29.90m,
+                            Notes = "Aktyvacijos mokestis 19,95 €.",
+                            OneTimeFee = 19.95m,
+                            ServicePlanId = new Guid("0193b000-0000-7000-8000-000000000043"),
+                            SourceUrl = "https://www.cgates.lt/internetas/sviesolaidinis-internetas/",
+                            UpdatedAt = new DateTimeOffset(new DateTime(2026, 12, 10, 0, 0, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0)),
+                            ValidFrom = new DateOnly(2026, 12, 10)
+                        });
+                });
+
             modelBuilder.Entity("SaskaituAgentas.Api.Models.Provider", b =>
                 {
                     b.Property<Guid>("Id")
@@ -592,6 +963,84 @@ namespace SaskaituAgentas.Api.Data.Migrations
                         });
                 });
 
+            modelBuilder.Entity("SaskaituAgentas.Api.Models.Recommendation", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<string>("AssumptionsJson")
+                        .IsRequired()
+                        .HasColumnType("jsonb")
+                        .HasColumnName("assumptions_json");
+
+                    b.Property<decimal?>("BestSavings")
+                        .HasPrecision(12, 2)
+                        .HasColumnType("numeric(12,2)")
+                        .HasColumnName("best_savings");
+
+                    b.Property<string>("Category")
+                        .IsRequired()
+                        .HasMaxLength(32)
+                        .HasColumnType("character varying(32)")
+                        .HasColumnName("category");
+
+                    b.Property<Guid>("ContractId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("contract_id");
+
+                    b.Property<DateTimeOffset>("CreatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("created_at");
+
+                    b.Property<Guid?>("CreatedByUserId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("created_by_user_id");
+
+                    b.Property<string>("CriteriaJson")
+                        .IsRequired()
+                        .HasColumnType("jsonb")
+                        .HasColumnName("criteria_json");
+
+                    b.Property<decimal>("CurrentCost")
+                        .HasPrecision(12, 2)
+                        .HasColumnType("numeric(12,2)")
+                        .HasColumnName("current_cost");
+
+                    b.Property<int>("EligibleCount")
+                        .HasColumnType("integer")
+                        .HasColumnName("eligible_count");
+
+                    b.Property<Guid>("HouseholdId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("household_id");
+
+                    b.Property<int>("Months")
+                        .HasColumnType("integer")
+                        .HasColumnName("months");
+
+                    b.Property<DateOnly>("PeriodStart")
+                        .HasColumnType("date")
+                        .HasColumnName("period_start");
+
+                    b.Property<string>("ResultJson")
+                        .IsRequired()
+                        .HasColumnType("jsonb")
+                        .HasColumnName("result_json");
+
+                    b.HasKey("Id")
+                        .HasName("pk_recommendations");
+
+                    b.HasIndex("HouseholdId")
+                        .HasDatabaseName("ix_recommendations_household_id");
+
+                    b.HasIndex("ContractId", "CreatedAt")
+                        .HasDatabaseName("ix_recommendations_contract_id_created_at");
+
+                    b.ToTable("recommendations", (string)null);
+                });
+
             modelBuilder.Entity("SaskaituAgentas.Api.Models.RefreshToken", b =>
                 {
                     b.Property<Guid>("Id")
@@ -632,6 +1081,583 @@ namespace SaskaituAgentas.Api.Data.Migrations
                         .HasDatabaseName("ix_refresh_tokens_user_id");
 
                     b.ToTable("refresh_tokens", (string)null);
+                });
+
+            modelBuilder.Entity("SaskaituAgentas.Api.Models.ServicePlan", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<DateOnly?>("AvailableFrom")
+                        .HasColumnType("date")
+                        .HasColumnName("available_from");
+
+                    b.Property<DateOnly?>("AvailableUntil")
+                        .HasColumnType("date")
+                        .HasColumnName("available_until");
+
+                    b.Property<string>("Category")
+                        .IsRequired()
+                        .HasMaxLength(32)
+                        .HasColumnType("character varying(32)")
+                        .HasColumnName("category");
+
+                    b.Property<int?>("ContractTermMonths")
+                        .HasColumnType("integer")
+                        .HasColumnName("contract_term_months");
+
+                    b.Property<DateTimeOffset>("CreatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("created_at");
+
+                    b.Property<decimal?>("DataGb")
+                        .HasPrecision(10, 2)
+                        .HasColumnType("numeric(10,2)")
+                        .HasColumnName("data_gb");
+
+                    b.Property<bool>("DataUnlimited")
+                        .HasColumnType("boolean")
+                        .HasColumnName("data_unlimited");
+
+                    b.Property<string>("Description")
+                        .HasMaxLength(1000)
+                        .HasColumnType("character varying(1000)")
+                        .HasColumnName("description");
+
+                    b.Property<int?>("DownloadMbps")
+                        .HasColumnType("integer")
+                        .HasColumnName("download_mbps");
+
+                    b.Property<decimal?>("EarlyTerminationFee")
+                        .HasPrecision(10, 2)
+                        .HasColumnType("numeric(10,2)")
+                        .HasColumnName("early_termination_fee");
+
+                    b.Property<string>("ElectricityPricing")
+                        .HasMaxLength(32)
+                        .HasColumnType("character varying(32)")
+                        .HasColumnName("electricity_pricing");
+
+                    b.Property<string>("InternetTechnology")
+                        .HasMaxLength(32)
+                        .HasColumnType("character varying(32)")
+                        .HasColumnName("internet_technology");
+
+                    b.Property<bool>("IsActive")
+                        .HasColumnType("boolean")
+                        .HasColumnName("is_active");
+
+                    b.Property<int?>("MaxAnnualConsumptionKwh")
+                        .HasColumnType("integer")
+                        .HasColumnName("max_annual_consumption_kwh");
+
+                    b.Property<bool>("MinutesUnlimited")
+                        .HasColumnType("boolean")
+                        .HasColumnName("minutes_unlimited");
+
+                    b.Property<string>("Name")
+                        .IsRequired()
+                        .HasMaxLength(200)
+                        .HasColumnType("character varying(200)")
+                        .HasColumnName("name");
+
+                    b.Property<bool>("NewCustomersOnly")
+                        .HasColumnType("boolean")
+                        .HasColumnName("new_customers_only");
+
+                    b.Property<string>("Notes")
+                        .HasMaxLength(2000)
+                        .HasColumnType("character varying(2000)")
+                        .HasColumnName("notes");
+
+                    b.Property<int?>("PriceFixedMonths")
+                        .HasColumnType("integer")
+                        .HasColumnName("price_fixed_months");
+
+                    b.Property<Guid>("ProviderId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("provider_id");
+
+                    b.Property<string>("Regions")
+                        .IsRequired()
+                        .HasMaxLength(1000)
+                        .HasColumnType("character varying(1000)")
+                        .HasColumnName("regions");
+
+                    b.Property<bool>("RequiresAvailabilityCheck")
+                        .HasColumnType("boolean")
+                        .HasColumnName("requires_availability_check");
+
+                    b.Property<string>("SourceUrl")
+                        .IsRequired()
+                        .HasMaxLength(500)
+                        .HasColumnType("character varying(500)")
+                        .HasColumnName("source_url");
+
+                    b.Property<DateTimeOffset>("UpdatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("updated_at");
+
+                    b.HasKey("Id")
+                        .HasName("pk_service_plans");
+
+                    b.HasIndex("Category", "IsActive")
+                        .HasDatabaseName("ix_service_plans_category_is_active");
+
+                    b.HasIndex("ProviderId", "Name")
+                        .IsUnique()
+                        .HasDatabaseName("ix_service_plans_provider_id_name");
+
+                    b.ToTable("service_plans", (string)null);
+
+                    b.HasData(
+                        new
+                        {
+                            Id = new Guid("0193b000-0000-7000-8000-000000000001"),
+                            Category = "Electricity",
+                            ContractTermMonths = 0,
+                            CreatedAt = new DateTimeOffset(new DateTime(2026, 12, 10, 0, 0, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0)),
+                            DataUnlimited = false,
+                            Description = "Be mėnesio mokesčio.",
+                            ElectricityPricing = "Regulated",
+                            IsActive = true,
+                            MaxAnnualConsumptionKwh = 1000,
+                            MinutesUnlimited = false,
+                            Name = "Visuomeninis tiekimas – Standartinis (viena laiko zona)",
+                            NewCustomersOnly = false,
+                            Notes = "Visuomeninis tiekimas: buitiniai vartotojai, praėjusiais metais suvartoję mažiau nei 1000 kWh, taip pat turėję VT sutartį iki 2025-04-30, kai objektas prijungtas iki 2022-07-01. Kainą tvirtina VERT kas pusmetį.",
+                            ProviderId = new Guid("0193a000-0000-7000-8000-000000000001"),
+                            Regions = "",
+                            RequiresAvailabilityCheck = false,
+                            SourceUrl = "https://ignitis.lt/elektra-namams",
+                            UpdatedAt = new DateTimeOffset(new DateTime(2026, 12, 10, 0, 0, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0))
+                        },
+                        new
+                        {
+                            Id = new Guid("0193b000-0000-7000-8000-000000000002"),
+                            Category = "Electricity",
+                            ContractTermMonths = 0,
+                            CreatedAt = new DateTimeOffset(new DateTime(2026, 12, 10, 0, 0, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0)),
+                            DataUnlimited = false,
+                            Description = "3,00 €/mėn. mokestis, mažesnė kWh kaina.",
+                            ElectricityPricing = "Regulated",
+                            IsActive = true,
+                            MaxAnnualConsumptionKwh = 1000,
+                            MinutesUnlimited = false,
+                            Name = "Visuomeninis tiekimas – Namai (viena laiko zona)",
+                            NewCustomersOnly = false,
+                            Notes = "Visuomeninis tiekimas: buitiniai vartotojai, praėjusiais metais suvartoję mažiau nei 1000 kWh, taip pat turėję VT sutartį iki 2025-04-30, kai objektas prijungtas iki 2022-07-01. Kainą tvirtina VERT kas pusmetį.",
+                            ProviderId = new Guid("0193a000-0000-7000-8000-000000000001"),
+                            Regions = "",
+                            RequiresAvailabilityCheck = false,
+                            SourceUrl = "https://ignitis.lt/elektra-namams",
+                            UpdatedAt = new DateTimeOffset(new DateTime(2026, 12, 10, 0, 0, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0))
+                        },
+                        new
+                        {
+                            Id = new Guid("0193b000-0000-7000-8000-000000000003"),
+                            AvailableUntil = new DateOnly(2026, 12, 14),
+                            Category = "Electricity",
+                            CreatedAt = new DateTimeOffset(new DateTime(2026, 12, 10, 0, 0, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0)),
+                            DataUnlimited = false,
+                            Description = "Nepriklausomas tiekimas, „Ignitis“ tiekimo kaina fiksuota 18 mėn.",
+                            ElectricityPricing = "Fixed",
+                            IsActive = true,
+                            MinutesUnlimited = false,
+                            Name = "Optimalus – speciali kaina naujiems klientams (viena laiko zona)",
+                            NewCustomersOnly = true,
+                            Notes = "Pasiūlymas galioja iki 2026-12-14 (imtinai), kaina taikoma nuo 2027-01-01. Fiksuota tik „Ignitis“ dalis (0,1649 €/kWh); persiuntimo ir kitos reguliuojamos dedamosios keičiasi sausio 1 d. ir liepos 1 d. Įsipareigojimo terminas ir nutraukimo mokestis šaltinyje nenurodyti.",
+                            PriceFixedMonths = 18,
+                            ProviderId = new Guid("0193a000-0000-7000-8000-000000000001"),
+                            Regions = "",
+                            RequiresAvailabilityCheck = false,
+                            SourceUrl = "https://ignitis.lt/speciali-elektros-kaina-naujiems-klientams",
+                            UpdatedAt = new DateTimeOffset(new DateTime(2026, 12, 10, 0, 0, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0))
+                        },
+                        new
+                        {
+                            Id = new Guid("0193b000-0000-7000-8000-000000000010"),
+                            Category = "Mobile",
+                            ContractTermMonths = 24,
+                            CreatedAt = new DateTimeOffset(new DateTime(2026, 12, 10, 0, 0, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0)),
+                            DataGb = 5m,
+                            DataUnlimited = false,
+                            IsActive = true,
+                            MinutesUnlimited = true,
+                            Name = "4G Mobilus S",
+                            NewCustomersOnly = false,
+                            Notes = "Kaina su 24 mėn. sutartimi. Kaina be įsipareigojimo – 18.90 €/mėn. Neribotos MIN ir SMS Lietuvoje.",
+                            ProviderId = new Guid("0193a000-0000-7000-8000-000000000005"),
+                            Regions = "",
+                            RequiresAvailabilityCheck = false,
+                            SourceUrl = "https://www.telia.lt/privatiems/mobilusis-rysys/planai",
+                            UpdatedAt = new DateTimeOffset(new DateTime(2026, 12, 10, 0, 0, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0))
+                        },
+                        new
+                        {
+                            Id = new Guid("0193b000-0000-7000-8000-000000000011"),
+                            Category = "Mobile",
+                            ContractTermMonths = 24,
+                            CreatedAt = new DateTimeOffset(new DateTime(2026, 12, 10, 0, 0, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0)),
+                            DataGb = 10m,
+                            DataUnlimited = false,
+                            IsActive = true,
+                            MinutesUnlimited = true,
+                            Name = "5G Mobilus M",
+                            NewCustomersOnly = false,
+                            Notes = "Kaina su 24 mėn. sutartimi. Kaina be įsipareigojimo – 23.90 €/mėn. Neribotos MIN ir SMS Lietuvoje.",
+                            ProviderId = new Guid("0193a000-0000-7000-8000-000000000005"),
+                            Regions = "",
+                            RequiresAvailabilityCheck = false,
+                            SourceUrl = "https://www.telia.lt/privatiems/mobilusis-rysys/planai",
+                            UpdatedAt = new DateTimeOffset(new DateTime(2026, 12, 10, 0, 0, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0))
+                        },
+                        new
+                        {
+                            Id = new Guid("0193b000-0000-7000-8000-000000000012"),
+                            Category = "Mobile",
+                            ContractTermMonths = 24,
+                            CreatedAt = new DateTimeOffset(new DateTime(2026, 12, 10, 0, 0, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0)),
+                            DataGb = 25m,
+                            DataUnlimited = false,
+                            IsActive = true,
+                            MinutesUnlimited = true,
+                            Name = "5G Mobilus L",
+                            NewCustomersOnly = false,
+                            Notes = "Kaina su 24 mėn. sutartimi. Kaina be įsipareigojimo – 26.90 €/mėn. Neribotos MIN ir SMS Lietuvoje.",
+                            ProviderId = new Guid("0193a000-0000-7000-8000-000000000005"),
+                            Regions = "",
+                            RequiresAvailabilityCheck = false,
+                            SourceUrl = "https://www.telia.lt/privatiems/mobilusis-rysys/planai",
+                            UpdatedAt = new DateTimeOffset(new DateTime(2026, 12, 10, 0, 0, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0))
+                        },
+                        new
+                        {
+                            Id = new Guid("0193b000-0000-7000-8000-000000000013"),
+                            Category = "Mobile",
+                            ContractTermMonths = 24,
+                            CreatedAt = new DateTimeOffset(new DateTime(2026, 12, 10, 0, 0, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0)),
+                            DataUnlimited = true,
+                            IsActive = true,
+                            MinutesUnlimited = true,
+                            Name = "5G Mobilus XXL",
+                            NewCustomersOnly = false,
+                            Notes = "Kaina su 24 mėn. sutartimi. Kaina be įsipareigojimo – 38.90 €/mėn. Neribotos MIN ir SMS Lietuvoje.",
+                            ProviderId = new Guid("0193a000-0000-7000-8000-000000000005"),
+                            Regions = "",
+                            RequiresAvailabilityCheck = false,
+                            SourceUrl = "https://www.telia.lt/privatiems/mobilusis-rysys/planai",
+                            UpdatedAt = new DateTimeOffset(new DateTime(2026, 12, 10, 0, 0, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0))
+                        },
+                        new
+                        {
+                            Id = new Guid("0193b000-0000-7000-8000-000000000020"),
+                            Category = "Mobile",
+                            ContractTermMonths = 24,
+                            CreatedAt = new DateTimeOffset(new DateTime(2026, 12, 10, 0, 0, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0)),
+                            DataGb = 6m,
+                            DataUnlimited = false,
+                            IsActive = true,
+                            MinutesUnlimited = true,
+                            Name = "6 GB, neriboti pokalbiai ir SMS",
+                            NewCustomersOnly = false,
+                            Notes = "Kaina galioja sudarius 24 mėn. sutartį; praėjus 24 mėn. nuolaida nebetaikoma. Palyginamoji (neterminuotos sutarties) kaina – 16.10 €/mėn.",
+                            ProviderId = new Guid("0193a000-0000-7000-8000-000000000007"),
+                            Regions = "",
+                            RequiresAvailabilityCheck = false,
+                            SourceUrl = "https://tele2.lt/privatiems/planai",
+                            UpdatedAt = new DateTimeOffset(new DateTime(2026, 12, 10, 0, 0, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0))
+                        },
+                        new
+                        {
+                            Id = new Guid("0193b000-0000-7000-8000-000000000021"),
+                            Category = "Mobile",
+                            ContractTermMonths = 24,
+                            CreatedAt = new DateTimeOffset(new DateTime(2026, 12, 10, 0, 0, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0)),
+                            DataGb = 20m,
+                            DataUnlimited = false,
+                            IsActive = true,
+                            MinutesUnlimited = true,
+                            Name = "20 GB, neriboti pokalbiai ir SMS",
+                            NewCustomersOnly = false,
+                            Notes = "Kaina galioja sudarius 24 mėn. sutartį; praėjus 24 mėn. nuolaida nebetaikoma. Palyginamoji (neterminuotos sutarties) kaina – 23.70 €/mėn.",
+                            ProviderId = new Guid("0193a000-0000-7000-8000-000000000007"),
+                            Regions = "",
+                            RequiresAvailabilityCheck = false,
+                            SourceUrl = "https://tele2.lt/privatiems/planai",
+                            UpdatedAt = new DateTimeOffset(new DateTime(2026, 12, 10, 0, 0, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0))
+                        },
+                        new
+                        {
+                            Id = new Guid("0193b000-0000-7000-8000-000000000022"),
+                            Category = "Mobile",
+                            ContractTermMonths = 24,
+                            CreatedAt = new DateTimeOffset(new DateTime(2026, 12, 10, 0, 0, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0)),
+                            DataGb = 50m,
+                            DataUnlimited = false,
+                            IsActive = true,
+                            MinutesUnlimited = true,
+                            Name = "50 GB, neriboti pokalbiai ir SMS",
+                            NewCustomersOnly = false,
+                            Notes = "Kaina galioja sudarius 24 mėn. sutartį; praėjus 24 mėn. nuolaida nebetaikoma. Palyginamoji (neterminuotos sutarties) kaina – 27.50 €/mėn.",
+                            ProviderId = new Guid("0193a000-0000-7000-8000-000000000007"),
+                            Regions = "",
+                            RequiresAvailabilityCheck = false,
+                            SourceUrl = "https://tele2.lt/privatiems/planai",
+                            UpdatedAt = new DateTimeOffset(new DateTime(2026, 12, 10, 0, 0, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0))
+                        },
+                        new
+                        {
+                            Id = new Guid("0193b000-0000-7000-8000-000000000023"),
+                            Category = "Mobile",
+                            ContractTermMonths = 24,
+                            CreatedAt = new DateTimeOffset(new DateTime(2026, 12, 10, 0, 0, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0)),
+                            DataUnlimited = true,
+                            IsActive = true,
+                            MinutesUnlimited = true,
+                            Name = "Neriboti GB, neriboti pokalbiai ir SMS",
+                            NewCustomersOnly = false,
+                            Notes = "Kaina galioja sudarius 24 mėn. sutartį; praėjus 24 mėn. nuolaida nebetaikoma. Palyginamoji (neterminuotos sutarties) kaina – 35.70 €/mėn.",
+                            ProviderId = new Guid("0193a000-0000-7000-8000-000000000007"),
+                            Regions = "",
+                            RequiresAvailabilityCheck = false,
+                            SourceUrl = "https://tele2.lt/privatiems/planai",
+                            UpdatedAt = new DateTimeOffset(new DateTime(2026, 12, 10, 0, 0, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0))
+                        },
+                        new
+                        {
+                            Id = new Guid("0193b000-0000-7000-8000-000000000030"),
+                            Category = "Internet",
+                            ContractTermMonths = 24,
+                            CreatedAt = new DateTimeOffset(new DateTime(2026, 12, 10, 0, 0, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0)),
+                            DataUnlimited = false,
+                            DownloadMbps = 250,
+                            InternetTechnology = "Fiber",
+                            IsActive = true,
+                            MinutesUnlimited = false,
+                            Name = "Šviesolaidis 250 Mbps (24 mėn.)",
+                            NewCustomersOnly = false,
+                            ProviderId = new Guid("0193a000-0000-7000-8000-000000000005"),
+                            Regions = "",
+                            RequiresAvailabilityCheck = true,
+                            SourceUrl = "https://www.telia.lt/privatiems/internetas/namams",
+                            UpdatedAt = new DateTimeOffset(new DateTime(2026, 12, 10, 0, 0, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0))
+                        },
+                        new
+                        {
+                            Id = new Guid("0193b000-0000-7000-8000-000000000031"),
+                            Category = "Internet",
+                            ContractTermMonths = 24,
+                            CreatedAt = new DateTimeOffset(new DateTime(2026, 12, 10, 0, 0, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0)),
+                            DataUnlimited = false,
+                            DownloadMbps = 500,
+                            InternetTechnology = "Fiber",
+                            IsActive = true,
+                            MinutesUnlimited = false,
+                            Name = "Šviesolaidis 500 Mbps (24 mėn.)",
+                            NewCustomersOnly = false,
+                            ProviderId = new Guid("0193a000-0000-7000-8000-000000000005"),
+                            Regions = "",
+                            RequiresAvailabilityCheck = true,
+                            SourceUrl = "https://www.telia.lt/privatiems/internetas/namams",
+                            UpdatedAt = new DateTimeOffset(new DateTime(2026, 12, 10, 0, 0, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0))
+                        },
+                        new
+                        {
+                            Id = new Guid("0193b000-0000-7000-8000-000000000032"),
+                            Category = "Internet",
+                            ContractTermMonths = 24,
+                            CreatedAt = new DateTimeOffset(new DateTime(2026, 12, 10, 0, 0, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0)),
+                            DataUnlimited = false,
+                            DownloadMbps = 1000,
+                            InternetTechnology = "Fiber",
+                            IsActive = true,
+                            MinutesUnlimited = false,
+                            Name = "Šviesolaidis 1 Gbps (24 mėn.)",
+                            NewCustomersOnly = false,
+                            ProviderId = new Guid("0193a000-0000-7000-8000-000000000005"),
+                            Regions = "",
+                            RequiresAvailabilityCheck = true,
+                            SourceUrl = "https://www.telia.lt/privatiems/internetas/namams",
+                            UpdatedAt = new DateTimeOffset(new DateTime(2026, 12, 10, 0, 0, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0))
+                        },
+                        new
+                        {
+                            Id = new Guid("0193b000-0000-7000-8000-000000000033"),
+                            Category = "Internet",
+                            ContractTermMonths = 24,
+                            CreatedAt = new DateTimeOffset(new DateTime(2026, 12, 10, 0, 0, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0)),
+                            DataUnlimited = false,
+                            DownloadMbps = 2000,
+                            InternetTechnology = "Fiber",
+                            IsActive = true,
+                            MinutesUnlimited = false,
+                            Name = "Šviesolaidis 2 Gbps (24 mėn.)",
+                            NewCustomersOnly = false,
+                            ProviderId = new Guid("0193a000-0000-7000-8000-000000000005"),
+                            Regions = "",
+                            RequiresAvailabilityCheck = true,
+                            SourceUrl = "https://www.telia.lt/privatiems/internetas/namams",
+                            UpdatedAt = new DateTimeOffset(new DateTime(2026, 12, 10, 0, 0, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0))
+                        },
+                        new
+                        {
+                            Id = new Guid("0193b000-0000-7000-8000-000000000034"),
+                            Category = "Internet",
+                            ContractTermMonths = 0,
+                            CreatedAt = new DateTimeOffset(new DateTime(2026, 12, 10, 0, 0, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0)),
+                            DataUnlimited = false,
+                            DownloadMbps = 250,
+                            InternetTechnology = "Fiber",
+                            IsActive = true,
+                            MinutesUnlimited = false,
+                            Name = "Šviesolaidis 250 Mbps (be įsipareigojimo)",
+                            NewCustomersOnly = false,
+                            ProviderId = new Guid("0193a000-0000-7000-8000-000000000005"),
+                            Regions = "",
+                            RequiresAvailabilityCheck = true,
+                            SourceUrl = "https://www.telia.lt/privatiems/internetas/namams",
+                            UpdatedAt = new DateTimeOffset(new DateTime(2026, 12, 10, 0, 0, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0))
+                        },
+                        new
+                        {
+                            Id = new Guid("0193b000-0000-7000-8000-000000000035"),
+                            Category = "Internet",
+                            ContractTermMonths = 0,
+                            CreatedAt = new DateTimeOffset(new DateTime(2026, 12, 10, 0, 0, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0)),
+                            DataUnlimited = false,
+                            DownloadMbps = 500,
+                            InternetTechnology = "Fiber",
+                            IsActive = true,
+                            MinutesUnlimited = false,
+                            Name = "Šviesolaidis 500 Mbps (be įsipareigojimo)",
+                            NewCustomersOnly = false,
+                            ProviderId = new Guid("0193a000-0000-7000-8000-000000000005"),
+                            Regions = "",
+                            RequiresAvailabilityCheck = true,
+                            SourceUrl = "https://www.telia.lt/privatiems/internetas/namams",
+                            UpdatedAt = new DateTimeOffset(new DateTime(2026, 12, 10, 0, 0, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0))
+                        },
+                        new
+                        {
+                            Id = new Guid("0193b000-0000-7000-8000-000000000036"),
+                            Category = "Internet",
+                            ContractTermMonths = 0,
+                            CreatedAt = new DateTimeOffset(new DateTime(2026, 12, 10, 0, 0, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0)),
+                            DataUnlimited = false,
+                            DownloadMbps = 1000,
+                            InternetTechnology = "Fiber",
+                            IsActive = true,
+                            MinutesUnlimited = false,
+                            Name = "Šviesolaidis 1 Gbps (be įsipareigojimo)",
+                            NewCustomersOnly = false,
+                            ProviderId = new Guid("0193a000-0000-7000-8000-000000000005"),
+                            Regions = "",
+                            RequiresAvailabilityCheck = true,
+                            SourceUrl = "https://www.telia.lt/privatiems/internetas/namams",
+                            UpdatedAt = new DateTimeOffset(new DateTime(2026, 12, 10, 0, 0, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0))
+                        },
+                        new
+                        {
+                            Id = new Guid("0193b000-0000-7000-8000-000000000037"),
+                            Category = "Internet",
+                            ContractTermMonths = 0,
+                            CreatedAt = new DateTimeOffset(new DateTime(2026, 12, 10, 0, 0, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0)),
+                            DataUnlimited = false,
+                            DownloadMbps = 2000,
+                            InternetTechnology = "Fiber",
+                            IsActive = true,
+                            MinutesUnlimited = false,
+                            Name = "Šviesolaidis 2 Gbps (be įsipareigojimo)",
+                            NewCustomersOnly = false,
+                            ProviderId = new Guid("0193a000-0000-7000-8000-000000000005"),
+                            Regions = "",
+                            RequiresAvailabilityCheck = true,
+                            SourceUrl = "https://www.telia.lt/privatiems/internetas/namams",
+                            UpdatedAt = new DateTimeOffset(new DateTime(2026, 12, 10, 0, 0, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0))
+                        },
+                        new
+                        {
+                            Id = new Guid("0193b000-0000-7000-8000-000000000040"),
+                            Category = "Internet",
+                            ContractTermMonths = 24,
+                            CreatedAt = new DateTimeOffset(new DateTime(2026, 12, 10, 0, 0, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0)),
+                            DataUnlimited = false,
+                            DownloadMbps = 300,
+                            InternetTechnology = "Fiber",
+                            IsActive = true,
+                            MinutesUnlimited = false,
+                            Name = "INTERNETAS 300",
+                            NewCustomersOnly = true,
+                            Notes = "Riboto laiko pasiūlymas naujiems privatiems klientams su 24 mėn. sutartimi (įprasta kaina 16.90 €/mėn.). Wi-Fi įranga – papildomai nuo 5 €/mėn.",
+                            ProviderId = new Guid("0193a000-0000-7000-8000-000000000009"),
+                            Regions = "",
+                            RequiresAvailabilityCheck = true,
+                            SourceUrl = "https://www.cgates.lt/internetas/sviesolaidinis-internetas/",
+                            UpdatedAt = new DateTimeOffset(new DateTime(2026, 12, 10, 0, 0, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0))
+                        },
+                        new
+                        {
+                            Id = new Guid("0193b000-0000-7000-8000-000000000041"),
+                            Category = "Internet",
+                            ContractTermMonths = 24,
+                            CreatedAt = new DateTimeOffset(new DateTime(2026, 12, 10, 0, 0, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0)),
+                            DataUnlimited = false,
+                            DownloadMbps = 500,
+                            InternetTechnology = "Fiber",
+                            IsActive = true,
+                            MinutesUnlimited = false,
+                            Name = "INTERNETAS 500",
+                            NewCustomersOnly = true,
+                            Notes = "Riboto laiko pasiūlymas naujiems privatiems klientams su 24 mėn. sutartimi (įprasta kaina 18.90 €/mėn.). Wi-Fi įranga – papildomai nuo 5 €/mėn.",
+                            ProviderId = new Guid("0193a000-0000-7000-8000-000000000009"),
+                            Regions = "",
+                            RequiresAvailabilityCheck = true,
+                            SourceUrl = "https://www.cgates.lt/internetas/sviesolaidinis-internetas/",
+                            UpdatedAt = new DateTimeOffset(new DateTime(2026, 12, 10, 0, 0, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0))
+                        },
+                        new
+                        {
+                            Id = new Guid("0193b000-0000-7000-8000-000000000042"),
+                            Category = "Internet",
+                            ContractTermMonths = 24,
+                            CreatedAt = new DateTimeOffset(new DateTime(2026, 12, 10, 0, 0, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0)),
+                            DataUnlimited = false,
+                            DownloadMbps = 1000,
+                            InternetTechnology = "Fiber",
+                            IsActive = true,
+                            MinutesUnlimited = false,
+                            Name = "INTERNETAS 1000",
+                            NewCustomersOnly = true,
+                            Notes = "Riboto laiko pasiūlymas naujiems privatiems klientams su 24 mėn. sutartimi (įprasta kaina 23.90 €/mėn.). Wi-Fi įranga – papildomai nuo 5 €/mėn.",
+                            ProviderId = new Guid("0193a000-0000-7000-8000-000000000009"),
+                            Regions = "",
+                            RequiresAvailabilityCheck = true,
+                            SourceUrl = "https://www.cgates.lt/internetas/sviesolaidinis-internetas/",
+                            UpdatedAt = new DateTimeOffset(new DateTime(2026, 12, 10, 0, 0, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0))
+                        },
+                        new
+                        {
+                            Id = new Guid("0193b000-0000-7000-8000-000000000043"),
+                            Category = "Internet",
+                            ContractTermMonths = 24,
+                            CreatedAt = new DateTimeOffset(new DateTime(2026, 12, 10, 0, 0, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0)),
+                            DataUnlimited = false,
+                            DownloadMbps = 2500,
+                            InternetTechnology = "Fiber",
+                            IsActive = true,
+                            MinutesUnlimited = false,
+                            Name = "INTERNETAS 2500",
+                            NewCustomersOnly = true,
+                            Notes = "Riboto laiko pasiūlymas naujiems privatiems klientams su 24 mėn. sutartimi (įprasta kaina 31.90 €/mėn.). Wi-Fi įranga – papildomai nuo 5 €/mėn.",
+                            ProviderId = new Guid("0193a000-0000-7000-8000-000000000009"),
+                            Regions = "",
+                            RequiresAvailabilityCheck = true,
+                            SourceUrl = "https://www.cgates.lt/internetas/sviesolaidinis-internetas/",
+                            UpdatedAt = new DateTimeOffset(new DateTime(2026, 12, 10, 0, 0, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0))
+                        });
                 });
 
             modelBuilder.Entity("SaskaituAgentas.Api.Models.User", b =>
@@ -780,6 +1806,39 @@ namespace SaskaituAgentas.Api.Data.Migrations
                     b.Navigation("User");
                 });
 
+            modelBuilder.Entity("SaskaituAgentas.Api.Models.PlanPriceVersion", b =>
+                {
+                    b.HasOne("SaskaituAgentas.Api.Models.ServicePlan", "ServicePlan")
+                        .WithMany("PriceVersions")
+                        .HasForeignKey("ServicePlanId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired()
+                        .HasConstraintName("fk_plan_price_versions_service_plans_service_plan_id");
+
+                    b.Navigation("ServicePlan");
+                });
+
+            modelBuilder.Entity("SaskaituAgentas.Api.Models.Recommendation", b =>
+                {
+                    b.HasOne("SaskaituAgentas.Api.Models.Contract", "Contract")
+                        .WithMany()
+                        .HasForeignKey("ContractId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired()
+                        .HasConstraintName("fk_recommendations_contracts_contract_id");
+
+                    b.HasOne("SaskaituAgentas.Api.Models.Household", "Household")
+                        .WithMany()
+                        .HasForeignKey("HouseholdId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired()
+                        .HasConstraintName("fk_recommendations_households_household_id");
+
+                    b.Navigation("Contract");
+
+                    b.Navigation("Household");
+                });
+
             modelBuilder.Entity("SaskaituAgentas.Api.Models.RefreshToken", b =>
                 {
                     b.HasOne("SaskaituAgentas.Api.Models.User", "User")
@@ -790,6 +1849,18 @@ namespace SaskaituAgentas.Api.Data.Migrations
                         .HasConstraintName("fk_refresh_tokens_users_user_id");
 
                     b.Navigation("User");
+                });
+
+            modelBuilder.Entity("SaskaituAgentas.Api.Models.ServicePlan", b =>
+                {
+                    b.HasOne("SaskaituAgentas.Api.Models.Provider", "Provider")
+                        .WithMany("Plans")
+                        .HasForeignKey("ProviderId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("fk_service_plans_providers_provider_id");
+
+                    b.Navigation("Provider");
                 });
 
             modelBuilder.Entity("SaskaituAgentas.Api.Models.User", b =>
@@ -826,6 +1897,13 @@ namespace SaskaituAgentas.Api.Data.Migrations
             modelBuilder.Entity("SaskaituAgentas.Api.Models.Provider", b =>
                 {
                     b.Navigation("Contracts");
+
+                    b.Navigation("Plans");
+                });
+
+            modelBuilder.Entity("SaskaituAgentas.Api.Models.ServicePlan", b =>
+                {
+                    b.Navigation("PriceVersions");
                 });
 
             modelBuilder.Entity("SaskaituAgentas.Api.Models.User", b =>

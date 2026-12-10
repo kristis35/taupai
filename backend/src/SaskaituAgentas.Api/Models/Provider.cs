@@ -21,4 +21,5 @@ public class Provider
     public DateTimeOffset UpdatedAt { get; set; }
 
     public List<Contract> Contracts { get; set; } = [];
+    public List<ServicePlan> Plans { get; set; } = [];
 }
