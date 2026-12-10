@@ -10,10 +10,12 @@ public record DocumentResponse(
     string FileName,
     string ContentType,
     long SizeBytes,
-    DateTimeOffset CreatedAt)
+    DateTimeOffset CreatedAt,
+    ExtractionStatus? ExtractionStatus)
 {
+    /// <remarks><c>extractionStatus</c> užpildomas, jei užklausoje įkeltas <see cref="Document.Extraction"/>.</remarks>
     public static DocumentResponse From(Document d) =>
-        new(d.Id, d.ContractId, d.Type, d.FileName, d.ContentType, d.SizeBytes, d.CreatedAt);
+        new(d.Id, d.ContractId, d.Type, d.FileName, d.ContentType, d.SizeBytes, d.CreatedAt, d.Extraction?.Status);
 }
 
 /// <summary>Dokumento įkėlimas (<c>multipart/form-data</c>).</summary>

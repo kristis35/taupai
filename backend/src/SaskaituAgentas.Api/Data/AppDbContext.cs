@@ -9,6 +9,7 @@ public class AppDbContext(DbContextOptions<AppDbContext> options) : DbContext(op
     public DbSet<Provider> Providers => Set<Provider>();
     public DbSet<Contract> Contracts => Set<Contract>();
     public DbSet<Document> Documents => Set<Document>();
+    public DbSet<DocumentExtraction> DocumentExtractions => Set<DocumentExtraction>();
     public DbSet<User> Users => Set<User>();
     public DbSet<RefreshToken> RefreshTokens => Set<RefreshToken>();
     public DbSet<PasswordResetToken> PasswordResetTokens => Set<PasswordResetToken>();

@@ -1,5 +1,11 @@
 import { api, apiBlob } from "./client";
-import type { ContractDocument, UploadDocumentRequest } from "./types";
+import type {
+  ContractCategory,
+  ContractDocument,
+  DocumentExtraction,
+  ExtractionCapabilities,
+  UploadDocumentRequest,
+} from "./types";
 
 /** Leidžiami tipai (backend'as tikrina ir pagal turinį). */
 export const DOCUMENT_CONTENT_TYPES = ["application/pdf", "image/jpeg", "image/png"] as const;
@@ -23,4 +29,13 @@ export const documentsApi = {
   content: (householdId: string, documentId: string, signal?: AbortSignal) =>
     apiBlob(`${base(householdId)}/${documentId}/content`, { signal }),
   delete: (householdId: string, documentId: string) => api.delete(`${base(householdId)}/${documentId}`),
+
+  /** Ar AI duomenų ištraukimas įjungtas ir kokioms paslaugoms. */
+  extractionCapabilities: () => api.get<ExtractionCapabilities>("/api/extraction/capabilities"),
+  /** Ištraukimo būsena ir rezultatas (404 – nepaleistas). */
+  extraction: (householdId: string, documentId: string, signal?: AbortSignal) =>
+    api.get<DocumentExtraction>(`${base(householdId)}/${documentId}/extraction`, { signal }),
+  /** Paleidžia ištraukimą fone. `category` – jei dokumentas nesusietas su sutartimi. */
+  startExtraction: (householdId: string, documentId: string, category?: ContractCategory) =>
+    api.post<DocumentExtraction>(`${base(householdId)}/${documentId}/extraction`, category ? { category } : {}),
 };

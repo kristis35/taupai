@@ -148,6 +148,8 @@ export interface ContractDocument {
   contentType: string;
   sizeBytes: number;
   createdAt: string;
+  /** AI duomenų ištraukimo būsena; null – nepaleistas. */
+  extractionStatus: ExtractionStatus | null;
 }
 
 /** Dokumento įkėlimas. `contractId` – neprivalomas susiejimas su sutartimi. */
@@ -155,6 +157,64 @@ export interface UploadDocumentRequest {
   file: File;
   type: DocumentType;
   contractId?: string | null;
+}
+
+export type ExtractionStatus = "Pending" | "Processing" | "Completed" | "Failed";
+
+/** `PdfText` – AI siųstas PDF teksto sluoksnis; `File` – pats failas (skenuotas PDF, nuotrauka). */
+export type ExtractionTextSource = "PdfText" | "File";
+
+/**
+ * Ištraukti duomenys (backend: `Extraction/ExtractionSchemas.cs`). Bendri laukai vienodi visoms paslaugoms;
+ * `plan` ir `usage` – pagal paslaugą (elektra, mobilusis ryšys, internetas). Nežinomos reikšmės – null.
+ */
+export interface ExtractionResult {
+  documentKind: "bill" | "contract" | "offer" | "other";
+  matchesCategory: boolean;
+  provider: { name: string | null; companyCode: string | null };
+  planName: string | null;
+  contractNumber: string | null;
+  customerNumber: string | null;
+  documentDate: string | null;
+  billingPeriod: { start: string | null; end: string | null };
+  pricing: {
+    monthlyCost: number | null;
+    amountDue: number | null;
+    currency: string | null;
+    vatIncluded: boolean | null;
+    discountEndDate: string | null;
+    monthlyCostAfterDiscount: number | null;
+  };
+  contractTerms: {
+    startDate: string | null;
+    endDate: string | null;
+    termMonths: number | null;
+    autoRenewal: boolean | null;
+    noticePeriodDays: number | null;
+    terminationFee: number | null;
+    terminationTerms: string | null;
+  };
+  plan: Record<string, string | number | boolean | null>;
+  usage: Record<string, string | number | boolean | null>;
+  confidence: "high" | "medium" | "low";
+  notes: string | null;
+}
+
+export interface DocumentExtraction {
+  documentId: string;
+  category: ContractCategory;
+  status: ExtractionStatus;
+  textSource: ExtractionTextSource | null;
+  result: ExtractionResult | null;
+  error: string | null;
+  createdAt: string;
+  updatedAt: string;
+  completedAt: string | null;
+}
+
+export interface ExtractionCapabilities {
+  enabled: boolean;
+  categories: ContractCategory[];
 }
 
 export interface ContractDetail {

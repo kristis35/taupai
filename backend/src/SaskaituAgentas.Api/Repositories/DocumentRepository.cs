@@ -8,20 +8,23 @@ public class DocumentRepository(AppDbContext db) : IDocumentRepository
 {
     public async Task<IReadOnlyList<Document>> GetByHouseholdAsync(Guid householdId, Guid? contractId = null, CancellationToken ct = default)
     {
-        var query = db.Documents.AsNoTracking().Where(d => d.HouseholdId == householdId);
+        var query = db.Documents.AsNoTracking().Include(d => d.Extraction).Where(d => d.HouseholdId == householdId);
         if (contractId is { } id)
             query = query.Where(d => d.ContractId == id);
         return await query.OrderByDescending(d => d.CreatedAt).ToListAsync(ct);
     }
 
     public Task<Document?> GetAsync(Guid householdId, Guid documentId, CancellationToken ct = default) =>
-        db.Documents.FirstOrDefaultAsync(d => d.HouseholdId == householdId && d.Id == documentId, ct);
+        db.Documents.Include(d => d.Extraction).Include(d => d.Contract).FirstOrDefaultAsync(d => d.HouseholdId == householdId && d.Id == documentId, ct);
 
     public Task<Document?> GetByIdAsync(Guid documentId, CancellationToken ct = default) =>
         db.Documents.AsNoTracking().FirstOrDefaultAsync(d => d.Id == documentId, ct);
 
     public Task<bool> ContractExistsAsync(Guid householdId, Guid contractId, CancellationToken ct = default) =>
         db.Contracts.AnyAsync(c => c.HouseholdId == householdId && c.Id == contractId, ct);
+
+    public async Task AddExtractionAsync(DocumentExtraction extraction, CancellationToken ct = default) =>
+        await db.DocumentExtractions.AddAsync(extraction, ct);
 
     public async Task AddAsync(Document document, CancellationToken ct = default) =>
         await db.Documents.AddAsync(document, ct);

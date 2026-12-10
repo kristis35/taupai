@@ -7,6 +7,9 @@ public enum ServiceError
     Conflict,
     Validation,
     Unauthorized,
+
+    /// <summary>Funkcija laikinai nepasiekiama (pvz. nesukonfigūruota išorinė paslauga).</summary>
+    Unavailable,
 }
 
 /// <summary>Paslaugos sluoksnio rezultatas, kurį kontroleris paverčia HTTP atsakymu.</summary>

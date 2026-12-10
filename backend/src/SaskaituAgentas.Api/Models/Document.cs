@@ -27,6 +27,9 @@ public class Document
     /// <summary>Failo raktas saugykloje (ne vartotojo pateiktas kelias).</summary>
     public required string StorageKey { get; set; }
 
+    /// <summary>AI duomenų ištraukimas (jei buvo paleistas).</summary>
+    public DocumentExtraction? Extraction { get; set; }
+
     public DateTimeOffset CreatedAt { get; set; }
     public DateTimeOffset UpdatedAt { get; set; }
 }
