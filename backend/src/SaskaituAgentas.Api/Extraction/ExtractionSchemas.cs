@@ -1,4 +1,3 @@
-using System.Text.Json;
 using System.Text.Json.Nodes;
 using SaskaituAgentas.Api.Models;
 
@@ -8,7 +7,8 @@ namespace SaskaituAgentas.Api.Extraction;
 /// Atskiros JSON schemos kiekvienai paslaugai (elektra, mobilusis ryšys, internetas). Visos turi bendrą dalį
 /// (tiekėjas, planas, kaina, sutarties datos) ir paslaugai būdingus <c>plan</c> bei <c>usage</c> blokus.
 /// Visi laukai privalomi, bet gali būti <c>null</c> – AI grąžina null, jei reikšmės dokumente nėra.
-/// Schemos naudojamos AI struktūrizuotam atsakymui (structured outputs) – atsakymas visada atitinka schemą.
+/// Tai loginė schema (saugoma DB, naudoja frontendas). AI siunčiama jos versija be <c>null</c> – žr.
+/// <see cref="ExtractionWireFormat"/>.
 /// </summary>
 public static class ExtractionSchemas
 {
@@ -25,10 +25,6 @@ public static class ExtractionSchemas
         ContractCategory.Internet => Build(InternetPlan(), InternetUsage()),
         _ => throw new ArgumentOutOfRangeException(nameof(category), category, "Ištraukimo schema šiai paslaugai nesukurta."),
     };
-
-    /// <summary>Schema AI SDK formatu (savybė → JSON reikšmė).</summary>
-    public static Dictionary<string, JsonElement> ForSdk(ContractCategory category) =>
-        For(category).ToDictionary(p => p.Key, p => JsonSerializer.SerializeToElement(p.Value));
 
     // ---------- Bendra dalis ----------
 

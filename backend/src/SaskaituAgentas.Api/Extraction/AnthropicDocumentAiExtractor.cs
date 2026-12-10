@@ -31,7 +31,8 @@ public class AnthropicDocumentAiExtractor(IOptions<AiSettings> settings, ILogger
 
         Rules:
         - Fill a field only with a value that is stated in the document, or that follows directly from stated values
-          (for example converting MB to GB). Use null when the value is missing, unreadable or ambiguous. Never guess.
+          (for example converting MB to GB). Never guess.
+        """ + "\n" + ExtractionWireFormat.MarkerRules + "\n" + """
         - Amounts are in EUR. Use the price including VAT (su PVM) when both are shown and set pricing.vatIncluded.
         - Dates must be in YYYY-MM-DD format. Lithuanian documents usually write dates as YYYY-MM-DD or YYYY.MM.DD.
         - Lithuanian decimal separator is a comma: "24,99 €" means 24.99.
@@ -107,7 +108,7 @@ public class AnthropicDocumentAiExtractor(IOptions<AiSettings> settings, ILogger
             OutputConfig = new BetaOutputConfig
             {
                 Effort = Effort.Medium,
-                Format = new BetaJsonOutputFormat { Schema = ExtractionSchemas.ForSdk(input.Category) },
+                Format = new BetaJsonOutputFormat { Schema = ExtractionWireFormat.SchemaForApi(input.Category) },
             },
             // Jei saugumo filtras atsisako apdoroti, užklausą tame pačiame kvietime perima rekomenduojamas modelis.
             Betas = ["server-side-fallback-2026-07-01"],
@@ -147,7 +148,7 @@ public class AnthropicDocumentAiExtractor(IOptions<AiSettings> settings, ILogger
 
         try
         {
-            json = ExtractionResultSanitizer.Sanitize(json);
+            json = ExtractionResultSanitizer.Sanitize(ExtractionWireFormat.FromApi(input.Category, json));
         }
         catch (JsonException e)
         {
