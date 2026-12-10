@@ -365,6 +365,216 @@ export interface ContractListParams {
   search?: string;
 }
 
+/** Elektros kainodara: fiksuota, biržos, visuomeninis (reguliuojamas) tiekimas. */
+export type ElectricityPricing = "Fixed" | "Exchange" | "Regulated";
+
+export type InternetTechnology = "Fiber" | "Cable" | "Mobile" | "Other";
+
+/** Teikėjas administravimo sąraše. */
+export interface AdminProvider {
+  id: string;
+  name: string;
+  categories: ContractCategory[];
+  website: string | null;
+  isActive: boolean;
+  planCount: number;
+  contractCount: number;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface UpsertProviderRequest {
+  name: string;
+  categories: ContractCategory[];
+  website?: string | null;
+  isActive: boolean;
+}
+
+/** Plano kaina laikotarpiui. Sumos su PVM; elektrai – galutinė su persiuntimu. */
+export interface PlanPriceVersion {
+  id: string;
+  servicePlanId: string;
+  validFrom: string;
+  /** Paskutinė galiojimo diena (imtinai); null – neribotai. */
+  validTo: string | null;
+  monthlyFee: number;
+  energyPricePerKwh: number | null;
+  discountedMonthlyFee: number | null;
+  discountMonths: number | null;
+  oneTimeFee: number | null;
+  sourceUrl: string;
+  checkedAt: string;
+  notes: string | null;
+  updatedAt: string;
+}
+
+export type UpsertPlanPriceVersionRequest = Omit<PlanPriceVersion, "id" | "servicePlanId" | "updatedAt">;
+
+/** Katalogo planas (pasiūlymas). */
+export interface ServicePlan {
+  id: string;
+  providerId: string;
+  providerName: string;
+  category: ContractCategory;
+  name: string;
+  description: string | null;
+  sourceUrl: string;
+  isActive: boolean;
+  /** Nuo / iki kada pasiūlymą galima užsisakyti. */
+  availableFrom: string | null;
+  availableUntil: string | null;
+  /** 0 – be įsipareigojimo; null – nežinoma. */
+  contractTermMonths: number | null;
+  earlyTerminationFee: number | null;
+  newCustomersOnly: boolean;
+  /** Tuščias – visa Lietuva. */
+  regions: string[];
+  requiresAvailabilityCheck: boolean;
+  electricityPricing: ElectricityPricing | null;
+  priceFixedMonths: number | null;
+  maxAnnualConsumptionKwh: number | null;
+  dataGb: number | null;
+  dataUnlimited: boolean;
+  minutesUnlimited: boolean;
+  downloadMbps: number | null;
+  internetTechnology: InternetTechnology | null;
+  notes: string | null;
+  /** Šiandien galiojanti (ar artimiausia būsima) kaina. */
+  currentPrice: PlanPriceVersion | null;
+  lastCheckedAt: string | null;
+  priceVersionCount: number;
+  updatedAt: string;
+}
+
+export interface ServicePlanDetail {
+  plan: ServicePlan;
+  /** Naujausios pirmos. */
+  priceVersions: PlanPriceVersion[];
+}
+
+export type UpsertServicePlanRequest = Omit<
+  ServicePlan,
+  "id" | "providerName" | "currentPrice" | "lastCheckedAt" | "priceVersionCount" | "updatedAt"
+>;
+
+/** Palyginimo kriterijai; visi neprivalomi. */
+export interface RecommendationCriteria {
+  monthlyKwh?: number | null;
+  minDataGb?: number | null;
+  requireUnlimitedData?: boolean;
+  minDownloadMbps?: number | null;
+  /** 0 – tik be įsipareigojimo. */
+  maxContractTermMonths?: number | null;
+  electricityPricing?: ElectricityPricing[] | null;
+  /** Nenurodžius – nuo kito mėnesio pradžios. */
+  switchDate?: string | null;
+}
+
+export interface CalculationAssumptions {
+  calculatedOn: string;
+  switchDate: string;
+  periodStart: string;
+  months: number;
+  monthlyKwh: number | null;
+  monthlyKwhSource: "user" | "default" | null;
+  currentMonthlyCost: number;
+  currentMonthlyCostAfterDiscount: number | null;
+  currentDiscountEndDate: string | null;
+  currentContractEndDate: string | null;
+  terminationFeeApplied: boolean;
+  switchingFee: number;
+  pricesIncludeVat: boolean;
+  notes: string[];
+}
+
+export interface MonthCost {
+  /** Mėnesio pirmoji diena. */
+  month: string;
+  amount: number;
+}
+
+export interface OfferCostBreakdown {
+  months: MonthCost[];
+  monthlyFees: number;
+  energy: number;
+  discounts: number;
+  oneTimeFees: number;
+  /** Dabartinės sutarties nutraukimo mokestis. */
+  switchingFee: number;
+  total: number;
+  priceVersionIds: string[];
+  extrapolatedMonths: string[];
+}
+
+export interface OfferComparison {
+  planId: string;
+  providerId: string;
+  providerName: string;
+  planName: string;
+  description: string | null;
+  sourceUrl: string;
+  priceSourceUrl: string;
+  priceCheckedAt: string;
+  contractTermMonths: number | null;
+  earlyTerminationFee: number | null;
+  newCustomersOnly: boolean;
+  electricityPricing: ElectricityPricing | null;
+  priceFixedMonths: number | null;
+  dataGb: number | null;
+  dataUnlimited: boolean;
+  minutesUnlimited: boolean;
+  downloadMbps: number | null;
+  internetTechnology: InternetTechnology | null;
+  notes: string | null;
+  monthlyFee: number;
+  energyPricePerKwh: number | null;
+  oneTimeFee: number | null;
+  cost: OfferCostBreakdown;
+  /** Dabartinė kaina − pasiūlymo kaina; neigiamas – brangiau. */
+  savings: number;
+  savingsPercent: number;
+  warnings: string[];
+}
+
+export interface ExcludedOffer {
+  planId: string;
+  providerName: string;
+  planName: string;
+  reasons: string[];
+}
+
+export interface Recommendation {
+  id: string;
+  contractId: string;
+  category: ContractCategory;
+  currentProviderName: string;
+  currentPlanName: string | null;
+  createdAt: string;
+  periodStart: string;
+  months: number;
+  currentCost: number;
+  bestSavings: number | null;
+  eligibleCount: number;
+  criteria: RecommendationCriteria;
+  assumptions: CalculationAssumptions;
+  current: { months: MonthCost[]; total: number };
+  /** Pigiausi pirmi. */
+  offers: OfferComparison[];
+  excluded: ExcludedOffer[];
+}
+
+export interface RecommendationSummary {
+  id: string;
+  contractId: string;
+  category: ContractCategory;
+  createdAt: string;
+  periodStart: string;
+  months: number;
+  currentCost: number;
+  bestSavings: number | null;
+  eligibleCount: number;
+}
+
 /** RFC 9457 Problem Details – visų API klaidų formatas. */
 export interface ProblemDetails {
   type?: string;

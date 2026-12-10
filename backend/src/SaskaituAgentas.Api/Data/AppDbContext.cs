@@ -8,6 +8,9 @@ public class AppDbContext(DbContextOptions<AppDbContext> options) : DbContext(op
     public DbSet<Household> Households => Set<Household>();
     public DbSet<Provider> Providers => Set<Provider>();
     public DbSet<Contract> Contracts => Set<Contract>();
+    public DbSet<ServicePlan> ServicePlans => Set<ServicePlan>();
+    public DbSet<PlanPriceVersion> PlanPriceVersions => Set<PlanPriceVersion>();
+    public DbSet<Recommendation> Recommendations => Set<Recommendation>();
     public DbSet<Document> Documents => Set<Document>();
     public DbSet<DocumentExtraction> DocumentExtractions => Set<DocumentExtraction>();
     public DbSet<User> Users => Set<User>();
