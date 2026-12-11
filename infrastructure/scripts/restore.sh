@@ -1,7 +1,8 @@
 #!/bin/sh
 # Atkūrimas iš atsarginės kopijos (pvz. bandomajai aplinkai ar po avarijos).
-#   docker compose run --rm -v /kelias/iki/kopijos:/restore backup /bin/sh /scripts/restore.sh /restore/saskaitu-agentas-....tar.gz[.enc]
-# DĖMESIO: perrašo DB turinį ir /data. API prieš tai sustabdykite: docker compose stop api
+#   docker compose stop api
+#   docker compose --profile restore run --rm restore /backups/saskaitu-agentas-....tar.gz[.enc]
+# DĖMESIO: perrašo DB turinį ir /data. Po atkūrimo: docker compose up -d api
 set -eu
 ARCHIVE="${1:?Nurodykite kopijos failą}"
 WORK="$(mktemp -d)"

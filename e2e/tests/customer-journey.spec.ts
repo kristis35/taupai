@@ -25,7 +25,9 @@ test("registracija → sąskaita → analizė → pasiūlymas → patvirtinimas 
   await expect(page).toHaveURL(/\/contracts\/[0-9a-f-]{36}$/);
   const contractUrl = page.url();
 
-  await page.locator("#document-file").setInputFiles({ name: "telia-saskaita.pdf", mimeType: "application/pdf", buffer: billPdf() });
+  await page
+    .locator("#document-file")
+    .setInputFiles({ name: "telia-saskaita.pdf", mimeType: "application/pdf", buffer: billPdf() });
   await page.getByRole("button", { name: "Įkelti" }).click();
   await expect(page.getByText("telia-saskaita.pdf")).toBeVisible();
 
@@ -74,7 +76,11 @@ test("registracija → sąskaita → analizė → pasiūlymas → patvirtinimas 
   await login(page, ADMIN_EMAIL, secret);
 
   await page.goto(`/admin/switch-requests/${requestId}`);
-  for (const [value, label] of [["Reviewing", "Peržiūrima"], ["InProgress", "Vykdoma"], ["Completed", "Užbaigta"]]) {
+  for (const [value, label] of [
+    ["Reviewing", "Peržiūrima"],
+    ["InProgress", "Vykdoma"],
+    ["Completed", "Užbaigta"],
+  ]) {
     await page.getByLabel("Nauja būsena").selectOption(value);
     await page.getByLabel(/Komentaras klientui/).fill(`Būsena: ${label}`);
     await page.getByRole("button", { name: "Išsaugoti", exact: true }).click();

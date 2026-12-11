@@ -23,6 +23,7 @@ fi
 ARCHIVE="$BACKUP_DIR/saskaitu-agentas-$STAMP.tar.gz"
 tar -C "$WORK" -czf "$ARCHIVE.partial" .
 if [ -n "${BACKUP_ENCRYPTION_PASSPHRASE:-}" ]; then
+  command -v openssl > /dev/null || apk add --no-cache openssl > /dev/null
   openssl enc -aes-256-cbc -pbkdf2 -iter 200000 -salt -pass env:BACKUP_ENCRYPTION_PASSPHRASE \
     -in "$ARCHIVE.partial" -out "$ARCHIVE.enc.partial"
   rm "$ARCHIVE.partial"

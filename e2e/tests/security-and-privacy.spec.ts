@@ -30,7 +30,9 @@ test("klientas negali atidaryti administravimo ir svetimų duomenų", async ({ p
   await expect(page.getByRole("heading", { name: "Prieiga uždrausta" })).toBeVisible();
 
   const status = await page.evaluate(async () => {
-    const r = await fetch("http://localhost:5109/api/contracts/00000000-0000-0000-0000-000000000001", { credentials: "include" });
+    const r = await fetch("http://localhost:5109/api/households/00000000-0000-0000-0000-000000000001/contracts", {
+      credentials: "include",
+    });
     return r.status;
   });
   expect(status).toBe(404);

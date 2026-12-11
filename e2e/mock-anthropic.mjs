@@ -54,7 +54,9 @@ const server = http.createServer((req, res) => {
   req.on("data", (chunk) => (body += chunk));
   req.on("end", () => {
     if (req.method === "GET" && req.url === "/health") {
-      res.writeHead(200, { "content-type": "application/json" }).end(JSON.stringify({ ok: true, requests: requests.length }));
+      res
+        .writeHead(200, { "content-type": "application/json" })
+        .end(JSON.stringify({ ok: true, requests: requests.length }));
       return;
     }
     if (req.method === "GET" && req.url === "/requests") {
@@ -68,11 +70,21 @@ const server = http.createServer((req, res) => {
 
     const request = JSON.parse(body || "{}");
     const schema = request.output_config?.format?.schema;
-    requests.push({ at: new Date().toISOString(), model: request.model, beta: req.headers["anthropic-beta"] ?? null, hasSchema: !!schema });
+    requests.push({
+      at: new Date().toISOString(),
+      model: request.model,
+      beta: req.headers["anthropic-beta"] ?? null,
+      hasSchema: !!schema,
+    });
     if (!schema) {
-      res.writeHead(400, { "content-type": "application/json" }).end(
-        JSON.stringify({ type: "error", error: { type: "invalid_request_error", message: "mock: no output schema" } }),
-      );
+      res
+        .writeHead(400, { "content-type": "application/json" })
+        .end(
+          JSON.stringify({
+            type: "error",
+            error: { type: "invalid_request_error", message: "mock: no output schema" },
+          }),
+        );
       return;
     }
 

@@ -114,7 +114,9 @@ export function LoginForm() {
         </CardHeader>
         <form onSubmit={onSubmit}>
           <CardContent className="grid gap-4">
-            {passwordReset && <Alert variant="success">Slaptažodis pakeistas. Prisijunkite su nauju slaptažodžiu.</Alert>}
+            {passwordReset && (
+              <Alert variant="success">Slaptažodis pakeistas. Prisijunkite su nauju slaptažodžiu.</Alert>
+            )}
             {accountDeleted && <Alert variant="success">Paskyra ir jos duomenys ištrinti.</Alert>}
             {error && <Alert variant="destructive">{error}</Alert>}
             <FormField label="El. paštas" name="email" type="email" autoComplete="email" required autoFocus />
@@ -125,7 +127,10 @@ export function LoginForm() {
               autoComplete="current-password"
               required
               labelAside={
-                <Link href="/forgot-password" className="text-sm text-muted-foreground underline-offset-4 hover:underline">
+                <Link
+                  href="/forgot-password"
+                  className="text-sm text-muted-foreground underline-offset-4 hover:underline"
+                >
                   Pamiršote slaptažodį?
                 </Link>
               }

@@ -186,7 +186,10 @@ Build the product if the 50 households show roughly:
 |-----------|----------|
 | `frontend/` | Next.js (App Router), TypeScript, Tailwind CSS v4, shadcn/ui |
 | `backend/` | ASP.NET Core Web API (.NET 10), EF Core + PostgreSQL. See `backend/README.md` |
-| `infrastructure/` | Local Docker Compose (PostgreSQL); later IaC, deployment, CI/CD |
+| `infrastructure/` | Local PostgreSQL, production Docker Compose (Caddy HTTPS, ClamAV, backups, monitoring). See `infrastructure/README.md` |
+| `e2e/` | Playwright end-to-end tests against the real API and a mock Claude API (`npm run build && npm run e2e`) |
+| `docs/` | Data retention and deletion (`duomenu-saugojimas.md`) |
+| `.github/workflows/` | CI (tests, lint, E2E, Docker images) and manual SSH deploy |
 
 npm workspaces are used. From the repository root:
 

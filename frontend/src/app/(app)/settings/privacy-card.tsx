@@ -108,7 +108,13 @@ export function PrivacyCard() {
           </DialogHeader>
           <form onSubmit={onDelete} className="grid gap-4">
             {deleteError && <Alert variant="destructive">{deleteError}</Alert>}
-            <FormField label="Patvirtinkite slaptažodžiu" name="password" type="password" autoComplete="current-password" required />
+            <FormField
+              label="Patvirtinkite slaptažodžiu"
+              name="password"
+              type="password"
+              autoComplete="current-password"
+              required
+            />
             <div className="flex justify-end gap-2">
               <Button type="button" variant="ghost" onClick={() => setConfirmOpen(false)}>
                 Atšaukti

@@ -32,12 +32,12 @@ services:
     logging: *logging
 
   web:
-    image: ${WEB_IMAGE:-ghcr.io/kristis35/taupai-web:latest}
+    image: ${WEB_IMAGE:-ghcr.io/kristis35/taupai-web:${IMAGE_TAG:-latest}}
     restart: unless-stopped
     logging: *logging
 
   api:
-    image: ${API_IMAGE:-ghcr.io/kristis35/taupai-api:latest}
+    image: ${API_IMAGE:-ghcr.io/kristis35/taupai-api:${IMAGE_TAG:-latest}}
     restart: unless-stopped
     environment:
       ConnectionStrings__Default: Host=postgres;Port=5432;Database=${POSTGRES_DB:-saskaitu_agentas};Username=${POSTGRES_USER:-saskaitu_agentas};Password=${POSTGRES_PASSWORD:?}
@@ -110,6 +110,26 @@ services:
       postgres:
         condition: service_healthy
     logging: *logging
+
+  # Atkūrimas iš kopijos (tik rankiniu būdu, žr. infrastructure/README.md):
+  #   docker compose stop api && docker compose --profile restore run --rm restore /backups/<failas>
+  restore:
+    image: postgres:17-alpine
+    profiles: [restore]
+    environment:
+      PGHOST: postgres
+      PGDATABASE: ${POSTGRES_DB:-saskaitu_agentas}
+      PGUSER: ${POSTGRES_USER:-saskaitu_agentas}
+      PGPASSWORD: ${POSTGRES_PASSWORD:?}
+      BACKUP_ENCRYPTION_PASSPHRASE: ${BACKUP_ENCRYPTION_PASSPHRASE:-}
+    volumes:
+      - ../scripts:/scripts:ro
+      - ${BACKUP_HOST_DIR:-./backups}:/backups:ro
+      - api-data:/data
+    entrypoint: ["/bin/sh", "/scripts/restore.sh"]
+    depends_on:
+      postgres:
+        condition: service_healthy
 
   # --- Monitoringas (neprivaloma): docker compose --profile monitoring up -d ---
   prometheus:

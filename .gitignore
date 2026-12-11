@@ -9,6 +9,7 @@ bin/
 obj/
 *.user
 .vs/
+TestResults/
 
 # Privati dokumentų saugykla (Documents:StoragePath)
 backend/src/SaskaituAgentas.Api/storage/

@@ -1,0 +1,77 @@
+# REL-06: diegimas į serverį per SSH (rankinis paleidimas). Serveryje turi būti infrastructure/production
+# su .env (žr. infrastructure/README.md). Kol GitHub Secrets nenustatyti, darbas praleidžiamas.
+#
+# Reikalingi Secrets: DEPLOY_HOST, DEPLOY_USER, DEPLOY_SSH_KEY (privatus raktas), DEPLOY_KNOWN_HOSTS
+# (`ssh-keyscan <host>` išvestis). Nebūtinas: DEPLOY_PATH (numatyta /opt/taupai).
+name: Deploy
+
+on:
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: "Atvaizdo žyma (sha-<commit> arba latest)"
+        required: true
+        default: latest
+
+permissions:
+  contents: read
+
+concurrency:
+  group: deploy-production
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    environment: production
+    steps:
+      - name: Ar nustatyti diegimo Secrets
+        id: check
+        env:
+          HOST: ${{ secrets.DEPLOY_HOST }}
+        run: |
+          if [ -z "$HOST" ]; then
+            echo "::warning::DEPLOY_HOST nenustatytas – diegimas praleistas."
+            echo "ready=false" >> "$GITHUB_OUTPUT"
+          else
+            echo "ready=true" >> "$GITHUB_OUTPUT"
+          fi
+      - name: SSH raktas
+        if: steps.check.outputs.ready == 'true'
+        env:
+          KEY: ${{ secrets.DEPLOY_SSH_KEY }}
+          KNOWN_HOSTS: ${{ secrets.DEPLOY_KNOWN_HOSTS }}
+        run: |
+          install -m 700 -d ~/.ssh
+          printf '%s\n' "$KEY" > ~/.ssh/id_deploy && chmod 600 ~/.ssh/id_deploy
+          printf '%s\n' "$KNOWN_HOSTS" > ~/.ssh/known_hosts
+      - name: Diegimas
+        if: steps.check.outputs.ready == 'true'
+        env:
+          HOST: ${{ secrets.DEPLOY_HOST }}
+          SSH_USER: ${{ secrets.DEPLOY_USER }}
+          DEPLOY_PATH: ${{ secrets.DEPLOY_PATH || '/opt/taupai' }}
+          TAG: ${{ inputs.tag }}
+        run: |
+          case "$TAG" in *[!A-Za-z0-9._-]*) echo "Netinkama žyma"; exit 1;; esac
+          ssh -i ~/.ssh/id_deploy "$SSH_USER@$HOST" "set -eu
+            cd '$DEPLOY_PATH/infrastructure/production'
+            export IMAGE_TAG='$TAG'
+            docker compose pull api web
+            docker compose run --rm --entrypoint /bin/sh backup /scripts/backup.sh
+            docker compose up -d --remove-orphans
+            docker compose ps"
+      - name: Sveikatos patikra
+        if: steps.check.outputs.ready == 'true'
+        env:
+          HOST: ${{ secrets.DEPLOY_HOST }}
+          SSH_USER: ${{ secrets.DEPLOY_USER }}
+          DEPLOY_PATH: ${{ secrets.DEPLOY_PATH || '/opt/taupai' }}
+        run: |
+          for i in $(seq 1 30); do
+            if ssh -i ~/.ssh/id_deploy "$SSH_USER@$HOST" "cd '$DEPLOY_PATH/infrastructure/production' && docker compose exec -T api dotnet SaskaituAgentas.Api.dll healthcheck"; then
+              exit 0
+            fi
+            sleep 5
+          done
+          echo "API nepasiekė sveikos būsenos"; exit 1

@@ -1,0 +1,161 @@
+# REL-06: CI – backend (build, testai, migracijos), frontend (lint, build, tipai), E2E ir Docker atvaizdai.
+# Į main įlieti pakeitimai sukuria atvaizdus ghcr.io/<savininkas>/taupai-api ir taupai-web.
+name: CI
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+env:
+  DOTNET_NOLOGO: "1"
+  DOTNET_CLI_TELEMETRY_OPTOUT: "1"
+  NEXT_TELEMETRY_DISABLED: "1"
+
+jobs:
+  backend:
+    name: Backend (build, testai, migracijos)
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:16-alpine
+        env:
+          POSTGRES_USER: saskaitu_agentas
+          POSTGRES_PASSWORD: saskaitu_agentas
+          POSTGRES_DB: saskaitu_agentas
+        ports: ["5432:5432"]
+        options: >-
+          --health-cmd "pg_isready -U saskaitu_agentas"
+          --health-interval 5s --health-timeout 5s --health-retries 20
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-dotnet@v5
+        with:
+          dotnet-version: "10.0.x"
+      - name: Build
+        run: dotnet build backend/SaskaituAgentas.slnx -c Release -warnaserror
+      - name: Unit ir integraciniai testai
+        env:
+          TEST_DATABASE: Host=localhost;Port=5432;Username=saskaitu_agentas;Password=saskaitu_agentas
+        run: dotnet test --project backend/tests/SaskaituAgentas.Api.Tests -c Release --no-build
+      - name: Ar migracijos atitinka modelį
+        working-directory: backend
+        env:
+          ConnectionStrings__Default: Host=localhost;Port=5432;Database=saskaitu_agentas;Username=saskaitu_agentas;Password=saskaitu_agentas
+        run: |
+          dotnet tool restore
+          dotnet ef migrations has-pending-model-changes --project src/SaskaituAgentas.Api --configuration Release --no-build
+
+  frontend:
+    name: Frontend (lint, build, tipai)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npm audit --omit=dev --audit-level=high
+      - run: npm run lint
+      - run: npm run build
+      - name: TypeScript
+        working-directory: frontend
+        run: npx tsc --noEmit
+
+  e2e:
+    name: E2E (Playwright, netikras Claude API)
+    runs-on: ubuntu-latest
+    needs: [backend, frontend]
+    services:
+      postgres:
+        image: postgres:16-alpine
+        env:
+          POSTGRES_USER: saskaitu_agentas
+          POSTGRES_PASSWORD: saskaitu_agentas
+          POSTGRES_DB: saskaitu_agentas
+        ports: ["5432:5432"]
+        options: >-
+          --health-cmd "pg_isready -U saskaitu_agentas"
+          --health-interval 5s --health-timeout 5s --health-retries 20
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-dotnet@v5
+        with:
+          dotnet-version: "10.0.x"
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - name: Build (frontend ir API)
+        run: |
+          npm run build
+          dotnet build backend/src/SaskaituAgentas.Api -c Release
+      - name: Playwright naršyklė
+        working-directory: e2e
+        run: npx playwright install --with-deps chromium
+      - name: E2E testai
+        env:
+          E2E_DOTNET_CONFIGURATION: Release
+        run: npm run e2e
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: e2e-rezultatai
+          path: |
+            e2e/test-results/
+            e2e/playwright-report/
+          retention-days: 14
+          if-no-files-found: ignore
+
+  docker:
+    name: Docker atvaizdai
+    runs-on: ubuntu-latest
+    needs: [backend, frontend]
+    permissions:
+      contents: read
+      packages: write
+    strategy:
+      matrix:
+        include:
+          - image: taupai-api
+            context: backend
+            dockerfile: backend/Dockerfile
+          - image: taupai-web
+            context: .
+            dockerfile: frontend/Dockerfile
+    steps:
+      - uses: actions/checkout@v5
+      - uses: docker/setup-buildx-action@v3
+      - name: Prisijungimas prie GHCR
+        if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+        uses: docker/login-action@v3
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+      - id: meta
+        uses: docker/metadata-action@v5
+        with:
+          images: ghcr.io/${{ github.repository_owner }}/${{ matrix.image }}
+          tags: |
+            type=sha,format=long
+            type=raw,value=latest,enable=${{ github.ref == 'refs/heads/main' }}
+      - uses: docker/build-push-action@v6
+        with:
+          context: ${{ matrix.context }}
+          file: ${{ matrix.dockerfile }}
+          push: ${{ github.event_name == 'push' && github.ref == 'refs/heads/main' }}
+          tags: ${{ steps.meta.outputs.tags }}
+          labels: ${{ steps.meta.outputs.labels }}
+          cache-from: type=gha,scope=${{ matrix.image }}
+          cache-to: type=gha,mode=max,scope=${{ matrix.image }}
