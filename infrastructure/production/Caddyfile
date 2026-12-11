@@ -1,0 +1,47 @@
+# Atvirkštinis tarpinis serveris: automatinis HTTPS (Let's Encrypt), HTTP → HTTPS, saugumo antraštės.
+# Frontend ir API – tame pačiame domene: /api/* ir /health/* → API, visa kita → Next.js.
+{
+	email {$ACME_EMAIL}
+	servers {
+		trusted_proxies static private_ranges
+	}
+}
+
+{$DOMAIN} {
+	encode zstd gzip
+
+	header {
+		Strict-Transport-Security "max-age=31536000; includeSubDomains"
+		X-Content-Type-Options "nosniff"
+		X-Frame-Options "DENY"
+		Referrer-Policy "strict-origin-when-cross-origin"
+		Permissions-Policy "camera=(), microphone=(), geolocation=()"
+		-Server
+	}
+
+	# Metrikos ir Swagger – tik vidiniame tinkle.
+	@internal path /metrics* /swagger* /openapi*
+	respond @internal 404
+
+	@api path /api/* /health/*
+	handle @api {
+		request_body {
+			max_size 52MB
+		}
+		reverse_proxy api:8080
+	}
+
+	handle {
+		reverse_proxy web:3000
+	}
+
+	log {
+		output stdout
+		format json
+	}
+}
+
+# Senas adresas su www → be www.
+www.{$DOMAIN} {
+	redir https://{$DOMAIN}{uri} permanent
+}

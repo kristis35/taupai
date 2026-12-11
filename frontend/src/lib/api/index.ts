@@ -1,5 +1,5 @@
 export { api, apiBlob, apiFetch, ApiError, onSessionExpired, refreshSession } from "./client";
-export { authApi } from "./auth";
+export { accountApi, authApi } from "./auth";
 export { householdsApi } from "./households";
 export { adminApi, adminRecommendationsApi } from "./admin";
 export { contractsApi, providersApi } from "./contracts";

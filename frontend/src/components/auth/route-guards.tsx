@@ -25,13 +25,13 @@ export function FullPageSpinner() {
  * Tai tik naudotojo patirčiai – tikroji apsauga yra backend'e (JWT + vaidmenų politikos).
  */
 export function RequireAuth({ role, children }: { role?: UserRole; children: React.ReactNode }) {
-  const { status, user, loggedOutByUser } = useAuth();
+  const { status, user, afterLogoutPath } = useAuth();
   const router = useRouter();
   const pathname = usePathname();
 
   useEffect(() => {
-    if (status === "anonymous") router.replace(loggedOutByUser ? "/login" : loginUrl(pathname));
-  }, [status, router, pathname, loggedOutByUser]);
+    if (status === "anonymous") router.replace(afterLogoutPath ?? loginUrl(pathname));
+  }, [status, router, pathname, afterLogoutPath]);
 
   if (status !== "authenticated" || !user) return <FullPageSpinner />;
   if (role && user.role !== role) return <Forbidden />;

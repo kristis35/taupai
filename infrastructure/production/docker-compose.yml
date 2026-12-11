@@ -1,0 +1,142 @@
+# Produkcinė aplinka vienam serveriui (bet kuris VPS su Docker). Paleidimas:
+#   cd infrastructure/production && cp .env.example .env && (užpildyti) && docker compose up -d
+# Su monitoringu:  docker compose --profile monitoring up -d
+name: saskaitu-agentas
+
+x-logging: &logging
+  driver: json-file
+  options:
+    max-size: "20m"
+    max-file: "10"
+
+services:
+  caddy:
+    image: caddy:2.10-alpine
+    restart: unless-stopped
+    ports:
+      - "80:80"
+      - "443:443"
+      - "443:443/udp"
+    environment:
+      DOMAIN: ${DOMAIN:?Nurodykite DOMAIN}
+      ACME_EMAIL: ${ACME_EMAIL:?Nurodykite ACME_EMAIL (Let's Encrypt pranešimams)}
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy-data:/data
+      - caddy-config:/config
+    depends_on:
+      api:
+        condition: service_healthy
+      web:
+        condition: service_healthy
+    logging: *logging
+
+  web:
+    image: ${WEB_IMAGE:-ghcr.io/kristis35/taupai-web:latest}
+    restart: unless-stopped
+    logging: *logging
+
+  api:
+    image: ${API_IMAGE:-ghcr.io/kristis35/taupai-api:latest}
+    restart: unless-stopped
+    environment:
+      ConnectionStrings__Default: Host=postgres;Port=5432;Database=${POSTGRES_DB:-saskaitu_agentas};Username=${POSTGRES_USER:-saskaitu_agentas};Password=${POSTGRES_PASSWORD:?}
+      Database__MigrateOnStartup: "true"
+      Jwt__SigningKey: ${JWT_SIGNING_KEY:?Nurodykite JWT_SIGNING_KEY (openssl rand -base64 48)}
+      Cors__AllowedOrigins: https://${DOMAIN}
+      PasswordReset__ResetUrl: https://${DOMAIN}/reset-password
+      SessionCookies__Secure: "true"
+      Admin__Emails: ${ADMIN_EMAILS:-}
+      Ai__ApiKey: ${ANTHROPIC_API_KEY:-}
+      Antivirus__Mode: ClamAv
+      Antivirus__Host: clamav
+      ReverseProxy__Enabled: "true"
+      Metrics__Enabled: "true"
+      Swagger__Enabled: "false"
+    volumes:
+      - api-data:/data
+    depends_on:
+      postgres:
+        condition: service_healthy
+      clamav:
+        condition: service_started
+    logging: *logging
+
+  postgres:
+    image: postgres:17-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: ${POSTGRES_DB:-saskaitu_agentas}
+      POSTGRES_USER: ${POSTGRES_USER:-saskaitu_agentas}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Nurodykite POSTGRES_PASSWORD}
+    volumes:
+      - postgres-data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U $${POSTGRES_USER} -d $${POSTGRES_DB}"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+    logging: *logging
+
+  # Antivirusinis įkeliamų failų tikrinimas (clamd). Pirmas paleidimas atsisiunčia parašų bazę (~1–3 min.).
+  clamav:
+    image: clamav/clamav:stable
+    restart: unless-stopped
+    environment:
+      CLAMD_CONF_StreamMaxLength: 60M
+    volumes:
+      - clamav-data:/var/lib/clamav
+    logging: *logging
+
+  # Kasnaktinės atsarginės kopijos: DB (pg_dump) + dokumentai ir šifravimo raktai. Žr. infrastructure/README.md.
+  backup:
+    image: postgres:17-alpine
+    restart: unless-stopped
+    environment:
+      PGHOST: postgres
+      PGDATABASE: ${POSTGRES_DB:-saskaitu_agentas}
+      PGUSER: ${POSTGRES_USER:-saskaitu_agentas}
+      PGPASSWORD: ${POSTGRES_PASSWORD:?}
+      BACKUP_DIR: /backups
+      BACKUP_RETENTION_DAYS: ${BACKUP_RETENTION_DAYS:-30}
+      BACKUP_HOUR_UTC: ${BACKUP_HOUR_UTC:-1}
+      BACKUP_ENCRYPTION_PASSPHRASE: ${BACKUP_ENCRYPTION_PASSPHRASE:-}
+    volumes:
+      - ../scripts:/scripts:ro
+      - ${BACKUP_HOST_DIR:-./backups}:/backups
+      - api-data:/data:ro
+    entrypoint: ["/bin/sh", "/scripts/backup-loop.sh"]
+    depends_on:
+      postgres:
+        condition: service_healthy
+    logging: *logging
+
+  # --- Monitoringas (neprivaloma): docker compose --profile monitoring up -d ---
+  prometheus:
+    image: prom/prometheus:v3.5.0
+    profiles: [monitoring]
+    restart: unless-stopped
+    command:
+      - --config.file=/etc/prometheus/prometheus.yml
+      - --storage.tsdb.retention.time=30d
+    volumes:
+      - ../monitoring/prometheus.yml:/etc/prometheus/prometheus.yml:ro
+      - ../monitoring/alerts.yml:/etc/prometheus/alerts.yml:ro
+      - prometheus-data:/prometheus
+    ports:
+      - "127.0.0.1:9090:9090" # tik per SSH tunelį
+    logging: *logging
+
+  blackbox:
+    image: prom/blackbox-exporter:v0.27.0
+    profiles: [monitoring]
+    restart: unless-stopped
+    logging: *logging
+
+volumes:
+  caddy-data:
+  caddy-config:
+  api-data:
+  postgres-data:
+  clamav-data:
+  prometheus-data:

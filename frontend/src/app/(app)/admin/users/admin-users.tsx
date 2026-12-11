@@ -67,6 +67,25 @@ export function AdminUsers() {
     }
   }
 
+  async function resetMfa(target: AdminUser) {
+    if (
+      !window.confirm(
+        `Išjungti ${target.email} dviejų veiksnių autentifikaciją? Darykite tai tik patikrinę asmens tapatybę (pvz. prarado telefoną ir atsarginius kodus). Visos jo sesijos bus baigtos.`,
+      )
+    )
+      return;
+    setBusyId(target.id);
+    setError(null);
+    try {
+      const updated = await adminApi.resetMfa(target.id);
+      setUsers((list) => list.map((u) => (u.id === updated.id ? updated : u)));
+    } catch (e) {
+      setError(errorMessage(e, "Nepavyko išjungti MFA."));
+    } finally {
+      setBusyId(null);
+    }
+  }
+
   return (
     <div className="grid gap-6">
       <div>
@@ -110,6 +129,7 @@ export function AdminUsers() {
                   <th className="py-2 pr-4 font-medium">Namų ūkis</th>
                   <th className="py-2 pr-4 font-medium">Paskutinis prisijungimas</th>
                   <th className="py-2 pr-4 font-medium">Vaidmuo</th>
+                  <th className="py-2 pr-4 font-medium">MFA</th>
                   <th className="py-2 font-medium" />
                 </tr>
               </thead>
@@ -126,7 +146,13 @@ export function AdminUsers() {
                     </td>
                     <td className="py-2 pr-4 whitespace-nowrap">{formatDate(u.lastLoginAt)}</td>
                     <td className="py-2 pr-4">{u.role === "Admin" ? "Administratorius" : "Klientas"}</td>
-                    <td className="py-2 text-right">
+                    <td className="py-2 pr-4">{u.mfaEnabled ? "Įjungta" : "–"}</td>
+                    <td className="space-x-2 py-2 text-right whitespace-nowrap">
+                      {u.id !== me?.id && u.mfaEnabled && (
+                        <Button variant="ghost" size="sm" disabled={busyId === u.id} onClick={() => void resetMfa(u)}>
+                          Išjungti MFA
+                        </Button>
+                      )}
                       {u.id !== me?.id && (
                         <Button
                           variant="outline"
@@ -142,7 +168,7 @@ export function AdminUsers() {
                 ))}
                 {!loading && users.length === 0 && (
                   <tr>
-                    <td colSpan={5} className="py-6 text-center text-muted-foreground">
+                    <td colSpan={6} className="py-6 text-center text-muted-foreground">
                       Vartotojų nerasta.
                     </td>
                   </tr>

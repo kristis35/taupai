@@ -31,6 +31,19 @@ public class AdminController(IAdminService service, IDocumentService documents, 
         return result.IsSuccess ? Ok(result.Value) : this.ToProblem(result);
     }
 
+    /// <summary>
+    /// Išjungia vartotojo MFA (prarado telefoną ir atsarginius kodus) ir baigia visas jo sesijas. Savo MFA taip
+    /// išjungti negalima. Veiksmas įrašomas į žurnalą.
+    /// </summary>
+    [HttpPost("users/{id:guid}/mfa/reset")]
+    [ProducesResponseType(StatusCodes.Status400BadRequest)]
+    [ProducesResponseType(StatusCodes.Status404NotFound)]
+    public async Task<ActionResult<AdminUserResponse>> ResetMfa(Guid id, CancellationToken ct)
+    {
+        var result = await service.ResetMfaAsync(User.GetUserId(), id, ct);
+        return result.IsSuccess ? Ok(result.Value) : this.ToProblem(result);
+    }
+
     /// <summary>Apžvalga: klientų, sutarčių, užklausų, rekomendacijų ir sutaupymo skaičiai.</summary>
     [HttpGet("dashboard")]
     public Task<AdminDashboardResponse> Dashboard(CancellationToken ct) => service.GetDashboardAsync(ct);

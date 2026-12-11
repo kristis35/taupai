@@ -70,3 +70,31 @@ public class SessionCookieSettings
     /// </summary>
     [Range(0, 300)] public int RefreshReuseGraceSeconds { get; set; } = 30;
 }
+
+/// <summary>Dviejų veiksnių autentifikacija (TOTP).</summary>
+public class MfaSettings
+{
+    public const string Section = "Mfa";
+
+    /// <summary>Administratoriaus maršrutai (<c>/api/admin/*</c>) leidžiami tik sesijai, patvirtintai antruoju veiksniu.</summary>
+    public bool RequiredForAdmins { get; set; } = true;
+
+    /// <summary>Pavadinimas autentifikavimo programėlėje.</summary>
+    [Required] public string Issuer { get; set; } = "SąskaitųAgentas.lt";
+
+    /// <summary>Kiek laiko po slaptažodžio galima įvesti MFA kodą.</summary>
+    [Range(1, 30)] public int ChallengeMinutes { get; set; } = 5;
+
+    [Required, RegularExpression("^[A-Za-z0-9_-]+$")] public string ChallengeCookieName { get; set; } = "sa_mfa";
+
+    [Range(5, 20)] public int RecoveryCodeCount { get; set; } = 10;
+}
+
+/// <summary>Laikinas paskyros užrakinimas po nesėkmingų prisijungimo bandymų (papildo IP užklausų ribojimą).</summary>
+public class LockoutSettings
+{
+    public const string Section = "Lockout";
+
+    [Range(3, 100)] public int MaxFailedAttempts { get; set; } = 10;
+    [Range(1, 1440)] public int LockoutMinutes { get; set; } = 15;
+}

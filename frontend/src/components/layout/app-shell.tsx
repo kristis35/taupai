@@ -7,6 +7,8 @@ import { LogOut } from "lucide-react";
 import { useAuth } from "@/components/auth/auth-provider";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
+import { LegalFooter } from "./legal-footer";
+import { TermsBanner } from "./terms-banner";
 
 const NAV = [
   { href: "/dashboard", label: "Apžvalga" },
@@ -51,7 +53,9 @@ export function AppShell({ children }: { children: React.ReactNode }) {
           </div>
         </div>
       </header>
+      <TermsBanner />
       <main className="mx-auto w-full max-w-5xl flex-1 px-4 py-8">{children}</main>
+      <LegalFooter />
     </div>
   );
 }

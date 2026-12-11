@@ -10,7 +10,7 @@ namespace SaskaituAgentas.Api.Auth;
 
 public interface ITokenService
 {
-    (string Token, DateTimeOffset ExpiresAt) CreateAccessToken(User user);
+    (string Token, DateTimeOffset ExpiresAt) CreateAccessToken(User user, bool mfaAuthenticated);
 
     /// <summary>Sugeneruoja atsitiktinį žetoną klientui ir jo maišą saugojimui DB.</summary>
     (string Token, string Hash) CreateOpaqueToken();
@@ -22,11 +22,11 @@ public class TokenService(IOptions<JwtSettings> options, TimeProvider clock) : I
 {
     private readonly JwtSettings settings = options.Value;
 
-    public (string Token, DateTimeOffset ExpiresAt) CreateAccessToken(User user)
+    public (string Token, DateTimeOffset ExpiresAt) CreateAccessToken(User user, bool mfaAuthenticated)
     {
         var now = clock.GetUtcNow();
         var expires = now.AddMinutes(settings.AccessTokenMinutes);
-        var claims = new[]
+        var claims = new List<Claim>
         {
             new Claim(JwtRegisteredClaimNames.Sub, user.Id.ToString()),
             new Claim(JwtRegisteredClaimNames.Email, user.Email),
@@ -36,6 +36,7 @@ public class TokenService(IOptions<JwtSettings> options, TimeProvider clock) : I
             new Claim(AppClaims.HouseholdRole, user.HouseholdRole.ToString()),
             new Claim(AppClaims.Role, user.Role.ToString()),
         };
+        if (mfaAuthenticated) claims.Add(new Claim(AppClaims.AuthMethods, AppClaims.MfaMethod));
 
         var token = new JwtSecurityToken(
             issuer: settings.Issuer,

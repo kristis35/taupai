@@ -10,6 +10,9 @@ public interface IAdminService
     /// <summary>Pakeičia vartotojo sistemos vaidmenį. Administratorius negali atimti teisių pats sau.</summary>
     Task<ServiceResult<AdminUserResponse>> SetRoleAsync(Guid actorId, Guid userId, UpdateUserRoleRequest request, CancellationToken ct = default);
 
+    /// <summary>Išjungia kito vartotojo MFA ir baigia jo sesijas.</summary>
+    Task<ServiceResult<AdminUserResponse>> ResetMfaAsync(Guid actorId, Guid userId, CancellationToken ct = default);
+
     /// <summary>Klientų, sutarčių, užklausų ir sutaupymo skaičiai (ADM-01).</summary>
     Task<AdminDashboardResponse> GetDashboardAsync(CancellationToken ct = default);
 

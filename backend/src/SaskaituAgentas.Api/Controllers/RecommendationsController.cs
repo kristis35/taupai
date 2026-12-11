@@ -1,3 +1,5 @@
+using SaskaituAgentas.Api.Configuration;
+using Microsoft.AspNetCore.RateLimiting;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using SaskaituAgentas.Api.Auth;
@@ -20,6 +22,7 @@ public class RecommendationsController(IRecommendationService service) : Control
 {
     /// <summary>Apskaičiuoja ir išsaugo naują palyginimą pagal kriterijus.</summary>
     [HttpPost]
+    [EnableRateLimiting(RateLimitPolicies.Expensive)]
     [ProducesResponseType(StatusCodes.Status201Created)]
     [ProducesResponseType(StatusCodes.Status400BadRequest)]
     [ProducesResponseType(StatusCodes.Status404NotFound)]

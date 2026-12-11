@@ -4,6 +4,7 @@ using Microsoft.Extensions.Options;
 using Npgsql;
 using SaskaituAgentas.Api.Auth;
 using SaskaituAgentas.Api.Dtos;
+using SaskaituAgentas.Api.Legal;
 using SaskaituAgentas.Api.Models;
 using SaskaituAgentas.Api.Repositories;
 
@@ -13,16 +14,21 @@ public class AuthService(
     IUserRepository users,
     IHouseholdRepository households,
     ITokenService tokens,
+    ISessionIssuer sessions,
+    MfaProtection mfa,
     IPasswordHasher<User> hasher,
     IEmailSender email,
-    IOptions<JwtSettings> jwtOptions,
     IOptions<PasswordResetSettings> resetOptions,
     IOptions<AdminSettings> adminOptions,
     IOptions<SessionCookieSettings> cookieOptions,
+    IOptions<MfaSettings> mfaOptions,
+    IOptions<LockoutSettings> lockoutOptions,
     TimeProvider clock,
     ILogger<AuthService> logger) : IAuthService
 {
     private const string InvalidCredentials = "Neteisingas el. paštas arba slaptažodis.";
+    private const string InvalidMfaCode = "Neteisingas patvirtinimo kodas.";
+    private const string MfaChallengeExpired = "Patvirtinimo laikas baigėsi. Prisijunkite iš naujo.";
     private const string InvalidRefreshToken = "Sesija nebegalioja. Prisijunkite iš naujo.";
     private const string EmailTaken = "Vartotojas su šiuo el. paštu jau egzistuoja.";
 
@@ -32,6 +38,10 @@ public class AuthService(
 
     public async Task<ServiceResult<AuthSession>> RegisterAsync(RegisterRequest request, CancellationToken ct = default)
     {
+        if (!request.AcceptTerms)
+            return ServiceResult<AuthSession>.Fail(ServiceError.Validation,
+                "Norint registruotis reikia sutikti su paslaugų sąlygomis ir privatumo politika.");
+
         var normalizedEmail = Normalize(request.Email);
         if (await users.EmailExistsAsync(normalizedEmail, ct))
             return ServiceResult<AuthSession>.Fail(ServiceError.Conflict, EmailTaken);
@@ -52,12 +62,14 @@ public class AuthService(
             HouseholdRole = HouseholdRole.Owner,
             Role = adminOptions.Value.IsAdminEmail(normalizedEmail) ? UserRole.Admin : UserRole.Customer,
             LastLoginAt = clock.GetUtcNow(),
+            TermsAcceptedAt = clock.GetUtcNow(),
+            TermsVersion = LegalDocuments.Version,
         };
         user.PasswordHash = hasher.HashPassword(user, request.Password);
 
         await households.AddAsync(household, ct);
         await users.AddAsync(user, ct);
-        var response = await IssueTokensAsync(user, ct);
+        var response = await sessions.IssueAsync(user, mfaAuthenticated: false, ct);
 
         try
         {
@@ -69,21 +81,27 @@ public class AuthService(
         }
 
         // CreatedAt nustatomas išsaugant, todėl vartotojo duomenis perskaitome po SaveChanges.
-        return ServiceResult<AuthSession>.Ok(response with { User = UserResponse.From(user) });
+        return ServiceResult<AuthSession>.Ok(response with { User = response.User with { CreatedAt = user.CreatedAt } });
     }
 
-    public async Task<ServiceResult<AuthSession>> LoginAsync(LoginRequest request, CancellationToken ct = default)
+    public async Task<ServiceResult<LoginOutcome>> LoginAsync(LoginRequest request, CancellationToken ct = default)
     {
+        var now = clock.GetUtcNow();
         var user = await users.GetByEmailAsync(Normalize(request.Email), ct);
         if (user is null)
         {
             hasher.VerifyHashedPassword(null!, DummyHash.Value, request.Password);
-            return ServiceResult<AuthSession>.Fail(ServiceError.Unauthorized, InvalidCredentials);
+            return ServiceResult<LoginOutcome>.Fail(ServiceError.Unauthorized, InvalidCredentials);
         }
+        if (IsLockedOut(user, now) is { } locked)
+            return ServiceResult<LoginOutcome>.Fail(ServiceError.TooManyRequests, locked);
 
         var verification = hasher.VerifyHashedPassword(user, user.PasswordHash, request.Password);
         if (verification == PasswordVerificationResult.Failed)
-            return ServiceResult<AuthSession>.Fail(ServiceError.Unauthorized, InvalidCredentials);
+        {
+            await RegisterFailureAsync(user, now, ct);
+            return ServiceResult<LoginOutcome>.Fail(ServiceError.Unauthorized, InvalidCredentials);
+        }
         if (verification == PasswordVerificationResult.SuccessRehashNeeded)
             user.PasswordHash = hasher.HashPassword(user, request.Password);
         if (user.Role != UserRole.Admin && adminOptions.Value.IsAdminEmail(user.Email))
@@ -92,10 +110,190 @@ public class AuthService(
             user.Role = UserRole.Admin;
         }
 
-        user.LastLoginAt = clock.GetUtcNow();
-        var response = await IssueTokensAsync(user, ct);
+        if (user.MfaEnabled)
+        {
+            // Slaptažodis teisingas, bet sesija išduodama tik po MFA kodo. Klaidų skaitiklio dar nenuliname.
+            await users.SaveChangesAsync(ct);
+            return ServiceResult<LoginOutcome>.Ok(new LoginOutcome(null, user.Id));
+        }
+
+        user.FailedLoginCount = 0;
+        user.LockoutEndsAt = null;
+        user.LastLoginAt = now;
+        var response = await sessions.IssueAsync(user, mfaAuthenticated: false, ct);
+        await users.SaveChangesAsync(ct);
+        return ServiceResult<LoginOutcome>.Ok(new LoginOutcome(response, null));
+    }
+
+    public async Task<ServiceResult<AuthSession>> VerifyMfaLoginAsync(Guid userId, string code, CancellationToken ct = default)
+    {
+        var now = clock.GetUtcNow();
+        var user = await users.GetByIdAsync(userId, ct);
+        if (user is null || !user.MfaEnabled)
+            return ServiceResult<AuthSession>.Fail(ServiceError.Unauthorized, MfaChallengeExpired);
+        if (IsLockedOut(user, now) is { } locked)
+            return ServiceResult<AuthSession>.Fail(ServiceError.TooManyRequests, locked);
+
+        if (!TryConsumeMfaCode(user, code, now))
+        {
+            await RegisterFailureAsync(user, now, ct);
+            return ServiceResult<AuthSession>.Fail(ServiceError.Validation, InvalidMfaCode);
+        }
+
+        user.FailedLoginCount = 0;
+        user.LockoutEndsAt = null;
+        user.LastLoginAt = now;
+        var response = await sessions.IssueAsync(user, mfaAuthenticated: true, ct);
         await users.SaveChangesAsync(ct);
         return ServiceResult<AuthSession>.Ok(response);
+    }
+
+    public async Task<ServiceResult<MfaStatusResponse>> GetMfaStatusAsync(Guid userId, CancellationToken ct = default)
+    {
+        var user = await users.GetByIdAsync(userId, ct);
+        if (user is null) return ServiceResult<MfaStatusResponse>.Fail(ServiceError.NotFound, "Vartotojas nerastas.");
+        return ServiceResult<MfaStatusResponse>.Ok(new MfaStatusResponse(
+            user.MfaEnabled, user.MfaEnabledAt, user.MfaRecoveryCodeHashes.Count,
+            user.Role == UserRole.Admin && mfaOptions.Value.RequiredForAdmins));
+    }
+
+    public async Task<ServiceResult<MfaSetupResponse>> BeginMfaSetupAsync(Guid userId, CancellationToken ct = default)
+    {
+        var user = await users.GetByIdAsync(userId, ct);
+        if (user is null) return ServiceResult<MfaSetupResponse>.Fail(ServiceError.NotFound, "Vartotojas nerastas.");
+        if (user.MfaEnabled)
+            return ServiceResult<MfaSetupResponse>.Fail(ServiceError.Conflict, "Dviejų veiksnių autentifikacija jau įjungta.");
+
+        var secret = Totp.NewSecret();
+        user.MfaPendingSecret = mfa.ProtectSecret(secret);
+        await users.SaveChangesAsync(ct);
+        return ServiceResult<MfaSetupResponse>.Ok(new MfaSetupResponse(
+            Totp.ToBase32(secret), Totp.ProvisioningUri(mfaOptions.Value.Issuer, user.Email, secret)));
+    }
+
+    public async Task<ServiceResult<MfaEnableResult>> EnableMfaAsync(Guid userId, string code, CancellationToken ct = default)
+    {
+        var now = clock.GetUtcNow();
+        var user = await users.GetByIdAsync(userId, ct);
+        if (user is null) return ServiceResult<MfaEnableResult>.Fail(ServiceError.NotFound, "Vartotojas nerastas.");
+        if (user.MfaEnabled)
+            return ServiceResult<MfaEnableResult>.Fail(ServiceError.Conflict, "Dviejų veiksnių autentifikacija jau įjungta.");
+        if (user.MfaPendingSecret is null)
+            return ServiceResult<MfaEnableResult>.Fail(ServiceError.Validation, "Pirmiausia pradėkite nustatymą.");
+
+        var secret = mfa.UnprotectSecret(user.MfaPendingSecret);
+        if (Totp.Verify(secret, code, now) is not { } step)
+            return ServiceResult<MfaEnableResult>.Fail(ServiceError.Validation, InvalidMfaCode);
+
+        user.MfaSecret = user.MfaPendingSecret;
+        user.MfaPendingSecret = null;
+        user.MfaEnabledAt = now;
+        user.MfaLastUsedStep = step;
+        var codes = NewRecoveryCodes(user);
+
+        // Visos kitos (be MFA) sesijos baigiamos; šiai išduodama nauja, jau patvirtinta antruoju veiksniu.
+        await users.RevokeAllRefreshTokensAsync(user.Id, now, ct);
+        var session = await sessions.IssueAsync(user, mfaAuthenticated: true, ct);
+        await users.SaveChangesAsync(ct);
+        logger.LogInformation("Vartotojas {UserId} įjungė MFA", user.Id);
+        return ServiceResult<MfaEnableResult>.Ok(new MfaEnableResult(codes, session));
+    }
+
+    public async Task<ServiceResult<AuthSession>> DisableMfaAsync(Guid userId, MfaDisableRequest request, CancellationToken ct = default)
+    {
+        var now = clock.GetUtcNow();
+        var user = await users.GetByIdAsync(userId, ct);
+        if (user is null) return ServiceResult<AuthSession>.Fail(ServiceError.NotFound, "Vartotojas nerastas.");
+        if (!user.MfaEnabled)
+            return ServiceResult<AuthSession>.Fail(ServiceError.Validation, "Dviejų veiksnių autentifikacija neįjungta.");
+        if (hasher.VerifyHashedPassword(user, user.PasswordHash, request.Password) == PasswordVerificationResult.Failed
+            || !TryConsumeMfaCode(user, request.Code, now))
+        {
+            await RegisterFailureAsync(user, now, ct);
+            return ServiceResult<AuthSession>.Fail(ServiceError.Validation, "Neteisingas slaptažodis arba patvirtinimo kodas.");
+        }
+
+        ClearMfa(user);
+        await users.RevokeAllRefreshTokensAsync(user.Id, now, ct);
+        var session = await sessions.IssueAsync(user, mfaAuthenticated: false, ct);
+        await users.SaveChangesAsync(ct);
+        logger.LogInformation("Vartotojas {UserId} išjungė MFA", user.Id);
+        return ServiceResult<AuthSession>.Ok(session);
+    }
+
+    public async Task<ServiceResult<MfaRecoveryCodesResponse>> RegenerateRecoveryCodesAsync(Guid userId, string code, CancellationToken ct = default)
+    {
+        var now = clock.GetUtcNow();
+        var user = await users.GetByIdAsync(userId, ct);
+        if (user is null) return ServiceResult<MfaRecoveryCodesResponse>.Fail(ServiceError.NotFound, "Vartotojas nerastas.");
+        if (!user.MfaEnabled)
+            return ServiceResult<MfaRecoveryCodesResponse>.Fail(ServiceError.Validation, "Dviejų veiksnių autentifikacija neįjungta.");
+        if (!TryConsumeMfaCode(user, code, now, allowRecoveryCode: false))
+        {
+            await RegisterFailureAsync(user, now, ct);
+            return ServiceResult<MfaRecoveryCodesResponse>.Fail(ServiceError.Validation, InvalidMfaCode);
+        }
+
+        var codes = NewRecoveryCodes(user);
+        await users.SaveChangesAsync(ct);
+        return ServiceResult<MfaRecoveryCodesResponse>.Ok(new MfaRecoveryCodesResponse(codes, null));
+    }
+
+    /// <summary>Išjungia MFA (pvz. administratorius, kai vartotojas prarado telefoną ir atsarginius kodus).</summary>
+    internal static void ClearMfa(User user)
+    {
+        user.MfaSecret = null;
+        user.MfaPendingSecret = null;
+        user.MfaEnabledAt = null;
+        user.MfaLastUsedStep = null;
+        user.MfaRecoveryCodeHashes = [];
+    }
+
+    private List<string> NewRecoveryCodes(User user)
+    {
+        var codes = Enumerable.Range(0, mfaOptions.Value.RecoveryCodeCount).Select(_ => MfaProtection.NewRecoveryCode()).ToList();
+        user.MfaRecoveryCodeHashes = codes.Select(MfaProtection.HashRecoveryCode).ToList();
+        return codes;
+    }
+
+    /// <summary>TOTP kodas (vienkartinis – tas pats laiko žingsnis antrą kartą nepriimamas) arba atsarginis kodas.</summary>
+    private bool TryConsumeMfaCode(User user, string code, DateTimeOffset now, bool allowRecoveryCode = true)
+    {
+        if (user.MfaSecret is null) return false;
+
+        if (Totp.Verify(mfa.UnprotectSecret(user.MfaSecret), code, now) is { } step)
+        {
+            if (user.MfaLastUsedStep is { } last && step <= last) return false;
+            user.MfaLastUsedStep = step;
+            return true;
+        }
+
+        if (!allowRecoveryCode || !MfaProtection.LooksLikeRecoveryCode(code)) return false;
+        var hash = MfaProtection.HashRecoveryCode(code);
+        if (!user.MfaRecoveryCodeHashes.Contains(hash)) return false;
+        user.MfaRecoveryCodeHashes = user.MfaRecoveryCodeHashes.Where(h => h != hash).ToList();
+        logger.LogWarning("Vartotojas {UserId} prisijungė atsarginiu MFA kodu; liko {Left}", user.Id, user.MfaRecoveryCodeHashes.Count);
+        return true;
+    }
+
+    private string? IsLockedOut(User user, DateTimeOffset now)
+    {
+        if (user.LockoutEndsAt is not { } until || until <= now) return null;
+        var minutes = (int)Math.Ceiling((until - now).TotalMinutes);
+        return $"Per daug nesėkmingų bandymų. Paskyra laikinai užrakinta – bandykite po {minutes} min.";
+    }
+
+    private async Task RegisterFailureAsync(User user, DateTimeOffset now, CancellationToken ct)
+    {
+        var settings = lockoutOptions.Value;
+        user.FailedLoginCount++;
+        if (user.FailedLoginCount >= settings.MaxFailedAttempts)
+        {
+            user.LockoutEndsAt = now.AddMinutes(settings.LockoutMinutes);
+            user.FailedLoginCount = 0;
+            logger.LogWarning("Paskyra {UserId} užrakinta {Minutes} min. po nesėkmingų bandymų", user.Id, settings.LockoutMinutes);
+        }
+        await users.SaveChangesAsync(ct);
     }
 
     public async Task<ServiceResult<AuthSession>> RefreshAsync(string refreshToken, CancellationToken ct = default)
@@ -121,7 +319,7 @@ public class AuthService(
             return ServiceResult<AuthSession>.Fail(ServiceError.Unauthorized, InvalidRefreshToken);
 
         stored.RevokedAt = now;
-        var response = await IssueTokensAsync(stored.User, ct);
+        var response = await sessions.IssueAsync(stored.User, stored.MfaAuthenticated && stored.User.MfaEnabled, ct);
         await users.SaveChangesAsync(ct);
         return ServiceResult<AuthSession>.Ok(response);
     }
@@ -183,8 +381,10 @@ public class AuthService(
         return ServiceResult<bool>.Ok(true);
     }
 
-    public async Task<UserResponse?> GetUserAsync(Guid userId, CancellationToken ct = default) =>
-        await users.GetByIdAsync(userId, ct) is { } u ? UserResponse.From(u) : null;
+    public async Task<UserResponse?> GetUserAsync(Guid userId, bool mfaAuthenticated, CancellationToken ct = default) =>
+        await users.GetByIdAsync(userId, ct) is { } u
+            ? UserResponse.From(u).ForSession(mfaAuthenticated, mfaOptions.Value.RequiredForAdmins)
+            : null;
 
     public async Task<ServiceResult<UserResponse>> UpdateProfileAsync(Guid userId, UpdateProfileRequest request, CancellationToken ct = default)
     {
@@ -210,7 +410,8 @@ public class AuthService(
         return ServiceResult<UserResponse>.Ok(UserResponse.From(user));
     }
 
-    public async Task<ServiceResult<AuthSession>> ChangePasswordAsync(Guid userId, ChangePasswordRequest request, CancellationToken ct = default)
+    public async Task<ServiceResult<AuthSession>> ChangePasswordAsync(
+        Guid userId, bool mfaAuthenticated, ChangePasswordRequest request, CancellationToken ct = default)
     {
         var user = await users.GetByIdAsync(userId, ct);
         if (user is null)
@@ -222,26 +423,9 @@ public class AuthService(
         var now = clock.GetUtcNow();
         user.PasswordHash = hasher.HashPassword(user, request.NewPassword);
         await users.RevokeAllRefreshTokensAsync(user.Id, now, ct); // kiti įrenginiai atjungiami
-        var response = await IssueTokensAsync(user, ct);           // šis įrenginys lieka prisijungęs
+        var response = await sessions.IssueAsync(user, mfaAuthenticated && user.MfaEnabled, ct); // šis lieka prisijungęs
         await users.SaveChangesAsync(ct);
         return ServiceResult<AuthSession>.Ok(response);
-    }
-
-    private async Task<AuthSession> IssueTokensAsync(User user, CancellationToken ct)
-    {
-        var (accessToken, accessExpires) = tokens.CreateAccessToken(user);
-        var (refreshToken, refreshHash) = tokens.CreateOpaqueToken();
-        var refreshExpires = clock.GetUtcNow().AddDays(jwtOptions.Value.RefreshTokenDays);
-
-        await users.AddRefreshTokenAsync(new RefreshToken
-        {
-            Id = Guid.CreateVersion7(),
-            UserId = user.Id,
-            TokenHash = refreshHash,
-            ExpiresAt = refreshExpires,
-        }, ct);
-
-        return new AuthSession(accessToken, accessExpires, refreshToken, refreshExpires, UserResponse.From(user));
     }
 
     private static string Normalize(string emailAddress) => emailAddress.Trim().ToLowerInvariant();

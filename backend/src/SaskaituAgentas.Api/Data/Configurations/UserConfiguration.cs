@@ -17,6 +17,10 @@ public class UserConfiguration : IEntityTypeConfiguration<User>
         builder.Property(u => u.HouseholdRole).HasConversion<string>().HasMaxLength(32);
         builder.Property(u => u.Role).HasConversion<string>().HasMaxLength(32);
         builder.HasIndex(u => u.HouseholdId);
+        builder.Property(u => u.MfaSecret).HasMaxLength(1000);
+        builder.Property(u => u.MfaPendingSecret).HasMaxLength(1000);
+        builder.Ignore(u => u.MfaEnabled);
+        builder.Property(u => u.TermsVersion).HasMaxLength(32);
 
         builder.HasMany(u => u.RefreshTokens)
             .WithOne(t => t.User)

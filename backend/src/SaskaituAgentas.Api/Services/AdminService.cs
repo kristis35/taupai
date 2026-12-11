@@ -50,6 +50,24 @@ public class AdminService(
         return ServiceResult<AdminUserResponse>.Ok(AdminUserResponse.From(user));
     }
 
+    public async Task<ServiceResult<AdminUserResponse>> ResetMfaAsync(Guid actorId, Guid userId, CancellationToken ct = default)
+    {
+        if (actorId == userId)
+            return ServiceResult<AdminUserResponse>.Fail(ServiceError.Validation, "Savo MFA išjunkite nustatymuose.");
+
+        var user = await users.GetByIdAsync(userId, ct);
+        if (user is null)
+            return ServiceResult<AdminUserResponse>.Fail(ServiceError.NotFound, "Vartotojas nerastas.");
+
+        AuthService.ClearMfa(user);
+        await users.RevokeAllRefreshTokensAsync(user.Id, clock.GetUtcNow(), ct);
+        await users.SaveChangesAsync(ct);
+        logger.LogWarning("Administratorius {ActorId} išjungė vartotojo {UserId} MFA", actorId, userId);
+
+        user.Household = await households.GetByIdAsync(user.HouseholdId, ct);
+        return ServiceResult<AdminUserResponse>.Ok(AdminUserResponse.From(user));
+    }
+
     public async Task<AdminDashboardResponse> GetDashboardAsync(CancellationToken ct = default)
     {
         var today = LocalCalendar.Today(clock);

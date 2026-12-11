@@ -3,12 +3,14 @@
   "private": true,
   "description": "SąskaitųAgentas.lt monorepo",
   "workspaces": [
-    "frontend"
+    "frontend",
+    "e2e"
   ],
   "scripts": {
     "dev": "npm run dev -w frontend",
     "build": "npm run build -w frontend",
-    "lint": "npm run lint -w frontend"
+    "lint": "npm run lint -w frontend",
+    "e2e": "npm test -w e2e"
   },
   "engines": {
     "node": ">=20.9"

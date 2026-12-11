@@ -7,6 +7,14 @@ export default function AuthLayout({ children }: LayoutProps<"/">) {
         SąskaitųAgentas.lt
       </Link>
       <div className="w-full max-w-sm">{children}</div>
+      <nav className="flex gap-4 text-xs text-muted-foreground">
+        <Link href="/privatumo-politika" className="hover:text-foreground">
+          Privatumo politika
+        </Link>
+        <Link href="/salygos" className="hover:text-foreground">
+          Paslaugų sąlygos
+        </Link>
+      </nav>
     </div>
   );
 }

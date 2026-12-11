@@ -8,6 +8,12 @@ public enum ServiceError
     Validation,
     Unauthorized,
 
+    /// <summary>Veiksmas draudžiamas (pvz. paskyra laikinai užrakinta, reikia MFA).</summary>
+    Forbidden,
+
+    /// <summary>Per daug bandymų – reikia palaukti.</summary>
+    TooManyRequests,
+
     /// <summary>Funkcija laikinai nepasiekiama (pvz. nesukonfigūruota išorinė paslauga).</summary>
     Unavailable,
 }
