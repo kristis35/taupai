@@ -1,8 +1,13 @@
-import { documentsApi, type ContractDocument } from "@/lib/api";
+import { adminApi, documentsApi, type ContractDocument } from "@/lib/api";
 
-/** Atsisiunčia dokumentą per API (sesijos slapukas) ir išsaugo jį originaliu pavadinimu. */
-export async function downloadDocument(householdId: string, document: ContractDocument): Promise<void> {
-  const blob = await documentsApi.content(householdId, document.id);
+/**
+ * Atsisiunčia dokumentą per API (sesijos slapukas) ir išsaugo jį originaliu pavadinimu. `admin` – per administravimo
+ * maršrutą (bet kurio namų ūkio dokumentas, prieiga žurnaluojama).
+ */
+export async function downloadDocument(householdId: string, document: ContractDocument, admin = false): Promise<void> {
+  const blob = admin
+    ? await adminApi.documentContent(document.id, undefined, true)
+    : await documentsApi.content(householdId, document.id);
   const url = URL.createObjectURL(blob);
   try {
     const link = window.document.createElement("a");

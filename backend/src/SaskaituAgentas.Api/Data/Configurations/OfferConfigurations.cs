@@ -77,7 +77,11 @@ public class RecommendationConfiguration : IEntityTypeConfiguration<Recommendati
         builder.Property(r => r.CriteriaJson).HasColumnType("jsonb");
         builder.Property(r => r.AssumptionsJson).HasColumnType("jsonb");
         builder.Property(r => r.ResultJson).HasColumnType("jsonb");
+        builder.Property(r => r.Origin).HasConversion<string>().HasMaxLength(32);
+        builder.Property(r => r.Status).HasConversion<string>().HasMaxLength(32);
+        builder.Property(r => r.AdminNote).HasMaxLength(2000);
         builder.HasIndex(r => new { r.ContractId, r.CreatedAt });
+        builder.HasIndex(r => new { r.Status, r.CreatedAt });
 
         builder.HasOne(r => r.Household)
             .WithMany()

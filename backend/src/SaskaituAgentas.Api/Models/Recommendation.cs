@@ -35,5 +35,43 @@ public class Recommendation
     /// <summary>Pasiūlymai su skaičiavimais ir netinkami su priežastimis (<c>RecommendationResult</c>).</summary>
     public required string ResultJson { get; set; }
 
+    /// <summary>Kas paruošė: klientas pats (matomas iš karto) ar administratorius (matomas tik išsiuntus).</summary>
+    public RecommendationOrigin Origin { get; set; } = RecommendationOrigin.Customer;
+
+    /// <summary>Juodraštis klientui nematomas; kliento paties sukurti palyginimai iš karto <see cref="RecommendationStatus.Sent"/>.</summary>
+    public RecommendationStatus Status { get; set; } = RecommendationStatus.Sent;
+
+    /// <summary>Administratoriaus rekomenduojamas pasiūlymas (turi būti tarp matomų).</summary>
+    public Guid? RecommendedPlanId { get; set; }
+
+    /// <summary>Pasiūlymai, kurių administratorius nerodo klientui (pvz. netinka dėl žinomų aplinkybių).</summary>
+    public List<Guid> HiddenPlanIds { get; set; } = [];
+
+    /// <summary>Administratoriaus komentaras klientui.</summary>
+    public string? AdminNote { get; set; }
+
+    /// <summary>Kas patvirtino ir išsiuntė klientui.</summary>
+    public Guid? ReviewedByUserId { get; set; }
+    public DateTimeOffset? SentAt { get; set; }
+
     public DateTimeOffset CreatedAt { get; set; }
+    public DateTimeOffset UpdatedAt { get; set; }
+}
+
+public enum RecommendationOrigin
+{
+    /// <summary>Klientas palygino pats.</summary>
+    Customer,
+
+    /// <summary>Paruošė administratorius (peržiūrima ir tvirtinama prieš siunčiant).</summary>
+    Admin,
+}
+
+public enum RecommendationStatus
+{
+    /// <summary>Administratoriaus juodraštis – klientas nemato.</summary>
+    Draft,
+
+    /// <summary>Matoma klientui.</summary>
+    Sent,
 }

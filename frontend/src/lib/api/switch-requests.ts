@@ -1,5 +1,6 @@
 import { api } from "./client";
 import type {
+  AdminSwitchOutcomeRequest,
   AdminSwitchRequest,
   CreateSwitchRequest,
   SwitchPreviewRequest,
@@ -32,4 +33,9 @@ export const adminSwitchRequestsApi = {
   get: (id: string) => api.get<AdminSwitchRequest>(`/api/admin/switch-requests/${id}`),
   changeStatus: (id: string, status: SwitchRequestStatus, note: string | null) =>
     api.post<AdminSwitchRequest>(`/api/admin/switch-requests/${id}/status`, { status, note }),
+  /** Vidinė pastaba (klientas nemato). */
+  addNote: (id: string, text: string) => api.post<AdminSwitchRequest>(`/api/admin/switch-requests/${id}/notes`, { text }),
+  /** Faktinis sutaupymas ir paslaugos mokestis (tik užbaigtai užklausai). */
+  recordOutcome: (id: string, request: AdminSwitchOutcomeRequest) =>
+    api.put<AdminSwitchRequest>(`/api/admin/switch-requests/${id}/outcome`, request),
 };

@@ -62,14 +62,35 @@ public class OfferRepository(AppDbContext db) : IOfferRepository
     public async Task<IReadOnlyList<Recommendation>> GetRecommendationsAsync(
         Guid householdId, Guid contractId, int take, CancellationToken ct = default) =>
         await db.Recommendations.AsNoTracking()
-            .Where(r => r.HouseholdId == householdId && r.ContractId == contractId)
-            .OrderByDescending(r => r.CreatedAt)
+            .Where(r => r.HouseholdId == householdId && r.ContractId == contractId && r.Status == RecommendationStatus.Sent)
+            .OrderByDescending(r => r.SentAt ?? r.CreatedAt)
             .Take(take)
             .ToListAsync(ct);
 
     public Task<Recommendation?> GetRecommendationAsync(Guid householdId, Guid id, CancellationToken ct = default) =>
         db.Recommendations.AsNoTracking().Include(r => r.Contract)
-            .FirstOrDefaultAsync(r => r.HouseholdId == householdId && r.Id == id, ct);
+            .FirstOrDefaultAsync(r => r.HouseholdId == householdId && r.Id == id && r.Status == RecommendationStatus.Sent, ct);
+
+    public async Task<IReadOnlyList<Recommendation>> ListRecommendationsForAdminAsync(
+        RecommendationStatus? status, RecommendationOrigin? origin, Guid? householdId, int take, CancellationToken ct = default)
+    {
+        var query = db.Recommendations.AsNoTracking().Include(r => r.Household).Include(r => r.Contract).AsQueryable();
+        if (status is { } s) query = query.Where(r => r.Status == s);
+        if (origin is { } o) query = query.Where(r => r.Origin == o);
+        if (householdId is { } h) query = query.Where(r => r.HouseholdId == h);
+        // Juodraščiai pirmi, tada naujausi.
+        return await query
+            .OrderBy(r => r.Status == RecommendationStatus.Draft ? 0 : 1)
+            .ThenByDescending(r => r.SentAt ?? r.CreatedAt)
+            .Take(take)
+            .ToListAsync(ct);
+    }
+
+    public Task<Recommendation?> GetRecommendationForAdminAsync(Guid id, CancellationToken ct = default) =>
+        db.Recommendations.Include(r => r.Household).Include(r => r.Contract)
+            .FirstOrDefaultAsync(r => r.Id == id, ct);
+
+    public void RemoveRecommendation(Recommendation recommendation) => db.Recommendations.Remove(recommendation);
 
     public Task SaveChangesAsync(CancellationToken ct = default) => db.SaveChangesAsync(ct);
 }

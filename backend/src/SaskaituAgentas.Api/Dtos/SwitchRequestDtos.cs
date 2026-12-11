@@ -151,4 +151,42 @@ public record AdminSwitchRequestResponse(
     string? HouseholdCity,
     string? CreatedByName,
     string? CreatedByEmail,
-    IReadOnlyList<SwitchRequestStatus> NextStatuses);
+    IReadOnlyList<SwitchRequestStatus> NextStatuses,
+    /// <summary>Vidinės pastabos (naujausios pirmos) – klientas jų nemato.</summary>
+    IReadOnlyList<SwitchNoteResponse> InternalNotes,
+    SwitchOutcomeResponse Outcome);
+
+public record SwitchNoteResponse(Guid Id, string AuthorName, string Text, DateTimeOffset CreatedAt);
+
+public record AdminSwitchNoteRequest([Required, StringLength(2000, MinimumLength = 1)] string Text);
+
+/// <summary>
+/// Užbaigto keitimo rezultatas (ADM-06). Visi laukai neprivalomi; null pašalina įrašą. Paslaugos mokestis įvedamas
+/// rankiniu būdu – kainodara dar nenuspręsta.
+/// </summary>
+public record AdminSwitchOutcomeRequest(
+    /// <summary>Faktinis sutaupymas, € per <see cref="ActualSavingsMonths"/> mėn.; neigiamas – kainavo daugiau.</summary>
+    [Range(-100000, 100000)] decimal? ActualSavings,
+    [Range(1, 60)] int? ActualSavingsMonths,
+    [StringLength(1000)] string? ActualSavingsNote,
+    [Range(0, 100000)] decimal? ServiceFee,
+    [StringLength(1000)] string? ServiceFeeNote,
+    DateOnly? ServiceFeePaidOn);
+
+/// <summary>Numatytas ir faktinis rezultatas.</summary>
+public record SwitchOutcomeResponse(
+    /// <summary>Kliento patvirtintoje suvestinėje numatytas sutaupymas per <see cref="ExpectedMonths"/> mėn.</summary>
+    decimal ExpectedSavings,
+    int ExpectedMonths,
+    decimal? ActualSavings,
+    int? ActualSavingsMonths,
+    /// <summary>Faktinis sutaupymas, perskaičiuotas 12 mėn.</summary>
+    decimal? ActualAnnualSavings,
+    string? ActualSavingsNote,
+    DateTimeOffset? ActualSavingsRecordedAt,
+    decimal? ServiceFee,
+    string? ServiceFeeNote,
+    DateOnly? ServiceFeePaidOn,
+    DateTimeOffset? ServiceFeeRecordedAt,
+    /// <summary>Registruoti galima tik užbaigtai užklausai.</summary>
+    bool CanRecord);

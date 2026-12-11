@@ -558,10 +558,21 @@ export interface Recommendation {
   criteria: RecommendationCriteria;
   assumptions: CalculationAssumptions;
   current: { months: MonthCost[]; total: number };
-  /** Pigiausi pirmi. */
+  /** Pigiausi pirmi (klientui – be administratoriaus paslėptų). */
   offers: OfferComparison[];
   excluded: ExcludedOffer[];
+  origin: RecommendationOrigin;
+  status: RecommendationStatus;
+  /** Kada administratorius išsiuntė klientui. */
+  sentAt: string | null;
+  /** Administratoriaus komentaras klientui. */
+  adminNote: string | null;
+  /** Administratoriaus rekomenduojamas pasiūlymas. */
+  recommendedPlanId: string | null;
 }
+
+export type RecommendationOrigin = "Customer" | "Admin";
+export type RecommendationStatus = "Draft" | "Sent";
 
 export interface RecommendationSummary {
   id: string;
@@ -573,6 +584,111 @@ export interface RecommendationSummary {
   currentCost: number;
   bestSavings: number | null;
   eligibleCount: number;
+  origin: RecommendationOrigin;
+  sentAt: string | null;
+}
+
+// --- Administratoriaus rekomendacijos (ADM-04) ---
+
+export interface AdminRecommendationListItem {
+  id: string;
+  householdId: string;
+  householdName: string;
+  contractId: string;
+  category: ContractCategory;
+  currentProviderName: string;
+  currentPlanName: string | null;
+  origin: RecommendationOrigin;
+  status: RecommendationStatus;
+  createdAt: string;
+  sentAt: string | null;
+  currentCost: number;
+  bestSavings: number | null;
+  eligibleCount: number;
+  recommendedOffer: string | null;
+}
+
+export interface AdminRecommendation {
+  /** Visi pasiūlymai, ir paslėpti. */
+  recommendation: Recommendation;
+  householdId: string;
+  householdName: string;
+  /** Dabartiniai sutarties duomenys (documentCount čia neskaičiuojamas). */
+  contract: Contract | null;
+  hiddenPlanIds: string[];
+  createdByName: string | null;
+  reviewedByName: string | null;
+  /** Iki kada skaičiavimas galioja (vėliau prieš siunčiant – perskaičiuoti). */
+  validUntil: string;
+  canEdit: boolean;
+}
+
+export interface AdminUpdateRecommendationRequest {
+  recommendedPlanId: string | null;
+  hiddenPlanIds: string[];
+  adminNote: string | null;
+}
+
+// --- Apžvalga ir klientai (ADM-01, ADM-02) ---
+
+export interface AdminDashboard {
+  households: number;
+  newHouseholds: number;
+  users: number;
+  contracts: number;
+  contractsByCategory: { category: ContractCategory; count: number }[];
+  contractsExpiringSoon: number;
+  monthlySpend: number;
+  documents: number;
+  extractionsToVerify: number;
+  switchRequests: number;
+  openSwitchRequests: number;
+  switchRequestsByStatus: { status: SwitchRequestStatus; count: number }[];
+  recommendationDrafts: number;
+  recommendationsSent: number;
+  activePlans: number;
+  plansWithStalePrices: number;
+  completedSwitches: number;
+  expectedSavings: number;
+  completedWithActualSavings: number;
+  actualAnnualSavings: number;
+  serviceFees: number;
+  serviceFeesUnpaid: number;
+  periodDays: number;
+  stalePriceDays: number;
+}
+
+export interface AdminHouseholdListItem {
+  id: string;
+  name: string;
+  city: string | null;
+  memberCount: number;
+  ownerName: string | null;
+  ownerEmail: string | null;
+  contractCount: number;
+  monthlySpend: number;
+  documentCount: number;
+  openSwitchRequests: number;
+  createdAt: string;
+}
+
+export interface AdminHouseholdList {
+  items: AdminHouseholdListItem[];
+  total: number;
+}
+
+export interface AdminHousehold {
+  id: string;
+  name: string;
+  city: string | null;
+  residentCount: number | null;
+  renewalReminderDays: number;
+  createdAt: string;
+  members: AdminUser[];
+  contracts: Contract[];
+  documents: ContractDocument[];
+  switchRequests: SwitchRequestListItem[];
+  recommendations: AdminRecommendationListItem[];
 }
 
 /** RFC 9457 Problem Details – visų API klaidų formatas. */
@@ -714,6 +830,41 @@ export interface AdminSwitchRequest {
   createdByName: string | null;
   createdByEmail: string | null;
   nextStatuses: SwitchRequestStatus[];
+  /** Vidinės pastabos (naujausios pirmos) – klientas nemato. */
+  internalNotes: SwitchNote[];
+  outcome: SwitchOutcome;
+}
+
+export interface SwitchNote {
+  id: string;
+  authorName: string;
+  text: string;
+  createdAt: string;
+}
+
+/** Užbaigto keitimo rezultatas (ADM-06). */
+export interface SwitchOutcome {
+  expectedSavings: number;
+  expectedMonths: number;
+  actualSavings: number | null;
+  actualSavingsMonths: number | null;
+  actualAnnualSavings: number | null;
+  actualSavingsNote: string | null;
+  actualSavingsRecordedAt: string | null;
+  serviceFee: number | null;
+  serviceFeeNote: string | null;
+  serviceFeePaidOn: string | null;
+  serviceFeeRecordedAt: string | null;
+  canRecord: boolean;
+}
+
+export interface AdminSwitchOutcomeRequest {
+  actualSavings: number | null;
+  actualSavingsMonths: number | null;
+  actualSavingsNote: string | null;
+  serviceFee: number | null;
+  serviceFeeNote: string | null;
+  serviceFeePaidOn: string | null;
 }
 
 export interface ProblemDetails {

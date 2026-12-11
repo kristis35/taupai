@@ -1059,6 +1059,11 @@ namespace SaskaituAgentas.Api.Data.Migrations
                         .HasColumnType("uuid")
                         .HasColumnName("id");
 
+                    b.Property<string>("AdminNote")
+                        .HasMaxLength(2000)
+                        .HasColumnType("character varying(2000)")
+                        .HasColumnName("admin_note");
+
                     b.Property<string>("AssumptionsJson")
                         .IsRequired()
                         .HasColumnType("jsonb")
@@ -1101,6 +1106,11 @@ namespace SaskaituAgentas.Api.Data.Migrations
                         .HasColumnType("integer")
                         .HasColumnName("eligible_count");
 
+                    b.PrimitiveCollection<List<Guid>>("HiddenPlanIds")
+                        .IsRequired()
+                        .HasColumnType("uuid[]")
+                        .HasColumnName("hidden_plan_ids");
+
                     b.Property<Guid>("HouseholdId")
                         .HasColumnType("uuid")
                         .HasColumnName("household_id");
@@ -1109,14 +1119,42 @@ namespace SaskaituAgentas.Api.Data.Migrations
                         .HasColumnType("integer")
                         .HasColumnName("months");
 
+                    b.Property<string>("Origin")
+                        .IsRequired()
+                        .HasMaxLength(32)
+                        .HasColumnType("character varying(32)")
+                        .HasColumnName("origin");
+
                     b.Property<DateOnly>("PeriodStart")
                         .HasColumnType("date")
                         .HasColumnName("period_start");
+
+                    b.Property<Guid?>("RecommendedPlanId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("recommended_plan_id");
 
                     b.Property<string>("ResultJson")
                         .IsRequired()
                         .HasColumnType("jsonb")
                         .HasColumnName("result_json");
+
+                    b.Property<Guid?>("ReviewedByUserId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("reviewed_by_user_id");
+
+                    b.Property<DateTimeOffset?>("SentAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("sent_at");
+
+                    b.Property<string>("Status")
+                        .IsRequired()
+                        .HasMaxLength(32)
+                        .HasColumnType("character varying(32)")
+                        .HasColumnName("status");
+
+                    b.Property<DateTimeOffset>("UpdatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("updated_at");
 
                     b.HasKey("Id")
                         .HasName("pk_recommendations");
@@ -1126,6 +1164,9 @@ namespace SaskaituAgentas.Api.Data.Migrations
 
                     b.HasIndex("ContractId", "CreatedAt")
                         .HasDatabaseName("ix_recommendations_contract_id_created_at");
+
+                    b.HasIndex("Status", "CreatedAt")
+                        .HasDatabaseName("ix_recommendations_status_created_at");
 
                     b.ToTable("recommendations", (string)null);
                 });
@@ -1756,6 +1797,28 @@ namespace SaskaituAgentas.Api.Data.Migrations
                         .HasColumnType("uuid")
                         .HasColumnName("id");
 
+                    b.Property<decimal?>("ActualSavings")
+                        .HasPrecision(12, 2)
+                        .HasColumnType("numeric(12,2)")
+                        .HasColumnName("actual_savings");
+
+                    b.Property<int?>("ActualSavingsMonths")
+                        .HasColumnType("integer")
+                        .HasColumnName("actual_savings_months");
+
+                    b.Property<string>("ActualSavingsNote")
+                        .HasMaxLength(1000)
+                        .HasColumnType("character varying(1000)")
+                        .HasColumnName("actual_savings_note");
+
+                    b.Property<DateTimeOffset?>("ActualSavingsRecordedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("actual_savings_recorded_at");
+
+                    b.Property<Guid?>("ActualSavingsRecordedByUserId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("actual_savings_recorded_by_user_id");
+
                     b.Property<DateTimeOffset?>("CancelledAt")
                         .HasColumnType("timestamp with time zone")
                         .HasColumnName("cancelled_at");
@@ -1851,6 +1914,28 @@ namespace SaskaituAgentas.Api.Data.Migrations
                         .HasColumnType("numeric(12,2)")
                         .HasColumnName("savings");
 
+                    b.Property<decimal?>("ServiceFee")
+                        .HasPrecision(12, 2)
+                        .HasColumnType("numeric(12,2)")
+                        .HasColumnName("service_fee");
+
+                    b.Property<string>("ServiceFeeNote")
+                        .HasMaxLength(1000)
+                        .HasColumnType("character varying(1000)")
+                        .HasColumnName("service_fee_note");
+
+                    b.Property<DateOnly?>("ServiceFeePaidOn")
+                        .HasColumnType("date")
+                        .HasColumnName("service_fee_paid_on");
+
+                    b.Property<DateTimeOffset?>("ServiceFeeRecordedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("service_fee_recorded_at");
+
+                    b.Property<Guid?>("ServiceFeeRecordedByUserId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("service_fee_recorded_by_user_id");
+
                     b.Property<Guid?>("ServicePlanId")
                         .HasColumnType("uuid")
                         .HasColumnName("service_plan_id");
@@ -1899,6 +1984,46 @@ namespace SaskaituAgentas.Api.Data.Migrations
                         .HasDatabaseName("ix_switch_requests_status_created_at");
 
                     b.ToTable("switch_requests", (string)null);
+                });
+
+            modelBuilder.Entity("SaskaituAgentas.Api.Models.SwitchRequestNote", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<string>("AuthorName")
+                        .IsRequired()
+                        .HasMaxLength(200)
+                        .HasColumnType("character varying(200)")
+                        .HasColumnName("author_name");
+
+                    b.Property<Guid?>("AuthorUserId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("author_user_id");
+
+                    b.Property<DateTimeOffset>("CreatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("created_at");
+
+                    b.Property<Guid>("SwitchRequestId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("switch_request_id");
+
+                    b.Property<string>("Text")
+                        .IsRequired()
+                        .HasMaxLength(2000)
+                        .HasColumnType("character varying(2000)")
+                        .HasColumnName("text");
+
+                    b.HasKey("Id")
+                        .HasName("pk_switch_request_notes");
+
+                    b.HasIndex("SwitchRequestId", "CreatedAt")
+                        .HasDatabaseName("ix_switch_request_notes_switch_request_id_created_at");
+
+                    b.ToTable("switch_request_notes", (string)null);
                 });
 
             modelBuilder.Entity("SaskaituAgentas.Api.Models.SwitchRequestStatusChange", b =>
@@ -2211,6 +2336,18 @@ namespace SaskaituAgentas.Api.Data.Migrations
                     b.Navigation("ServicePlan");
                 });
 
+            modelBuilder.Entity("SaskaituAgentas.Api.Models.SwitchRequestNote", b =>
+                {
+                    b.HasOne("SaskaituAgentas.Api.Models.SwitchRequest", "SwitchRequest")
+                        .WithMany("Notes")
+                        .HasForeignKey("SwitchRequestId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired()
+                        .HasConstraintName("fk_switch_request_notes_switch_requests_switch_request_id");
+
+                    b.Navigation("SwitchRequest");
+                });
+
             modelBuilder.Entity("SaskaituAgentas.Api.Models.SwitchRequestStatusChange", b =>
                 {
                     b.HasOne("SaskaituAgentas.Api.Models.SwitchRequest", "SwitchRequest")
@@ -2269,6 +2406,8 @@ namespace SaskaituAgentas.Api.Data.Migrations
             modelBuilder.Entity("SaskaituAgentas.Api.Models.SwitchRequest", b =>
                 {
                     b.Navigation("Authorizations");
+
+                    b.Navigation("Notes");
 
                     b.Navigation("StatusChanges");
                 });

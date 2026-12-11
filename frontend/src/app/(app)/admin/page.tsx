@@ -1,5 +1,5 @@
-import { AdminUsers } from "./admin-users";
+import { AdminDashboard } from "./admin-dashboard";
 
 export default function AdminPage() {
-  return <AdminUsers />;
+  return <AdminDashboard />;
 }

@@ -52,6 +52,7 @@ builder.Services.AddScoped<IUserRepository, UserRepository>();
 builder.Services.AddScoped<IDocumentRepository, DocumentRepository>();
 builder.Services.AddScoped<IOfferRepository, OfferRepository>();
 builder.Services.AddScoped<ISwitchRequestRepository, SwitchRequestRepository>();
+builder.Services.AddScoped<IAdminRepository, AdminRepository>();
 
 // Services
 builder.Services.AddSingleton(TimeProvider.System);

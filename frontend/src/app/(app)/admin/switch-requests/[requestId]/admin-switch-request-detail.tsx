@@ -17,6 +17,8 @@ import { adminSwitchRequestsApi, type AdminSwitchRequest, type SwitchRequestStat
 import { formatDateTime } from "@/lib/contracts/format";
 import { errorMessage } from "@/lib/errors";
 import { SWITCH_STATUS_LABELS, isOpenSwitchStatus } from "@/lib/switching/format";
+import { InternalNotes } from "./internal-notes";
+import { OutcomeForm } from "./outcome-form";
 
 const NOTE_REQUIRED: SwitchRequestStatus[] = ["AwaitingCustomer", "Cancelled"];
 
@@ -57,7 +59,9 @@ export function AdminSwitchRequestDetail({ requestId }: { requestId: string }) {
           <SwitchStatusBadge status={r.status} admin />
         </div>
         <p className="text-sm text-muted-foreground">
-          {data.householdName}
+          <Link href={`/admin/clients/${data.householdId}`} className="hover:underline">
+            {data.householdName}
+          </Link>
           {data.householdCity ? `, ${data.householdCity}` : ""} · pateikė {data.createdByName ?? "—"}
           {data.createdByEmail ? ` (${data.createdByEmail})` : ""} · {formatDateTime(r.createdAt)}
           {r.contactPhone ? ` · tel. ${r.contactPhone}` : ""}
@@ -84,6 +88,8 @@ export function AdminSwitchRequestDetail({ requestId }: { requestId: string }) {
           </CardContent>
         </Card>
         <div className="grid content-start gap-6">
+          <OutcomeForm key={data.request.status} data={data} onChange={setData} />
+          <InternalNotes data={data} onChange={setData} />
           <Card>
             <CardHeader>
               <CardTitle>Eiga</CardTitle>

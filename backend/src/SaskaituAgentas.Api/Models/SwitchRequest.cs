@@ -61,8 +61,38 @@ public class SwitchRequest
     public DateTimeOffset? CompletedAt { get; set; }
     public DateTimeOffset? CancelledAt { get; set; }
 
+    // --- Rezultatas (ADM-06): registruoja administratorius, kai keitimas užbaigtas. Klientui nerodoma. ---
+
+    /// <summary>Faktinis sutaupymas, € per <see cref="ActualSavingsMonths"/> mėn. (neigiamas – kainavo daugiau).</summary>
+    public decimal? ActualSavings { get; set; }
+    public int? ActualSavingsMonths { get; set; }
+    public string? ActualSavingsNote { get; set; }
+    public DateTimeOffset? ActualSavingsRecordedAt { get; set; }
+    public Guid? ActualSavingsRecordedByUserId { get; set; }
+
+    /// <summary>Paslaugos mokestis, €. Įvedamas rankiniu būdu – kainodara dar nenuspręsta.</summary>
+    public decimal? ServiceFee { get; set; }
+    public string? ServiceFeeNote { get; set; }
+    /// <summary>Kada klientas sumokėjo; null – dar nesumokėta.</summary>
+    public DateOnly? ServiceFeePaidOn { get; set; }
+    public DateTimeOffset? ServiceFeeRecordedAt { get; set; }
+    public Guid? ServiceFeeRecordedByUserId { get; set; }
+
     public List<SwitchRequestStatusChange> StatusChanges { get; set; } = [];
     public List<CustomerAuthorization> Authorizations { get; set; } = [];
+    public List<SwitchRequestNote> Notes { get; set; } = [];
+}
+
+/// <summary>Vidinė administratoriaus pastaba (ADM-05). Klientas jų nemato.</summary>
+public class SwitchRequestNote
+{
+    public Guid Id { get; set; }
+    public Guid SwitchRequestId { get; set; }
+    public SwitchRequest? SwitchRequest { get; set; }
+    public Guid? AuthorUserId { get; set; }
+    public required string AuthorName { get; set; }
+    public required string Text { get; set; }
+    public DateTimeOffset CreatedAt { get; set; }
 }
 
 /// <summary>Keitimo užklausos būsena.</summary>

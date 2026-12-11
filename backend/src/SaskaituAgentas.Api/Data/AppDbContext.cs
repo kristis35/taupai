@@ -13,6 +13,7 @@ public class AppDbContext(DbContextOptions<AppDbContext> options) : DbContext(op
     public DbSet<Recommendation> Recommendations => Set<Recommendation>();
     public DbSet<SwitchRequest> SwitchRequests => Set<SwitchRequest>();
     public DbSet<SwitchRequestStatusChange> SwitchRequestStatusChanges => Set<SwitchRequestStatusChange>();
+    public DbSet<SwitchRequestNote> SwitchRequestNotes => Set<SwitchRequestNote>();
     public DbSet<CustomerAuthorization> CustomerAuthorizations => Set<CustomerAuthorization>();
     public DbSet<Document> Documents => Set<Document>();
     public DbSet<DocumentExtraction> DocumentExtractions => Set<DocumentExtraction>();
