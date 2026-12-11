@@ -2,20 +2,32 @@
 
 import Link from "next/link";
 import { useEffect, useState } from "react";
-import { ArrowLeft } from "lucide-react";
+import { ArrowLeft, Sparkles } from "lucide-react";
 
 import { useAuth } from "@/components/auth/auth-provider";
 import { Alert } from "@/components/ui/alert";
+import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
-import { recommendationsApi, type Contract, type Recommendation, type RecommendationCriteria } from "@/lib/api";
+import { Dialog, DialogContent } from "@/components/ui/dialog";
+import { SwitchStatusBadge } from "@/components/switching/switch-status-badge";
+import {
+  recommendationsApi,
+  switchRequestsApi,
+  type Contract,
+  type Recommendation,
+  type RecommendationCriteria,
+  type SwitchRequestListItem,
+} from "@/lib/api";
 import { CATEGORY_LABELS, formatDateTime, formatMoney } from "@/lib/contracts/format";
 import { errorMessage } from "@/lib/errors";
 import { OFFER_CATEGORIES } from "@/lib/offers/format";
+import { isOpenSwitchStatus } from "@/lib/switching/format";
 import { ContractNotFound } from "../contract-not-found";
 import { useContract } from "../use-contract";
 import { CriteriaForm } from "./criteria-form";
 import { OfferCard } from "./offer-card";
 import { Assumptions, ExcludedOffers } from "./recommendation-details";
+import { SwitchDialogContent } from "./switch-dialog";
 
 export function ContractOffers({ contractId }: { contractId: string }) {
   const state = useContract(contractId);
@@ -54,6 +66,7 @@ function Comparison({ contract }: { contract: Contract }) {
   const { user } = useAuth();
   const householdId = user?.householdId;
   const [result, setResult] = useState<Recommendation | null>(null);
+  const [openRequest, setOpenRequest] = useState<SwitchRequestListItem | null>(null);
   const [loaded, setLoaded] = useState(false);
   const [running, setRunning] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -62,6 +75,12 @@ function Comparison({ contract }: { contract: Contract }) {
   useEffect(() => {
     if (!householdId) return;
     let cancelled = false;
+    switchRequestsApi.list(householdId, contract.id).then(
+      (list) => !cancelled && setOpenRequest(list.find((r) => isOpenSwitchStatus(r.status)) ?? null),
+      () => {
+        /* be užklausų informacijos palyginimas vis tiek veikia */
+      },
+    );
     recommendationsApi
       .list(householdId, contract.id)
       .then((list) => (list.length > 0 ? recommendationsApi.get(householdId, contract.id, list[0].id) : null))
@@ -107,8 +126,9 @@ function Comparison({ contract }: { contract: Contract }) {
         onSubmit={(c) => void run(c)}
       />
       {error && <Alert variant="destructive">{error}</Alert>}
+      {openRequest && <OpenRequestBanner request={openRequest} />}
       {result ? (
-        <Results result={result} />
+        <Results result={result} switchBlocked={openRequest !== null} />
       ) : (
         <p className="text-sm text-muted-foreground">
           Nurodykite poreikius ir spauskite „Palyginti“ – apskaičiuosime, kiek kainuotų kiekvienas tinkamas pasiūlymas
@@ -119,7 +139,27 @@ function Comparison({ contract }: { contract: Contract }) {
   );
 }
 
-function Results({ result }: { result: Recommendation }) {
+function OpenRequestBanner({ request }: { request: SwitchRequestListItem }) {
+  return (
+    <Alert>
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <span>
+          Šiai sutarčiai jau pateikta keitimo užklausa į {request.newProviderName} – {request.newPlanName}{" "}
+          <SwitchStatusBadge status={request.status} className="ml-1" />
+        </span>
+        <Link
+          href={`/switch-requests/${request.id}`}
+          className="text-sm font-medium underline-offset-4 hover:underline"
+        >
+          Peržiūrėti užklausą
+        </Link>
+      </div>
+    </Alert>
+  );
+}
+
+function Results({ result, switchBlocked }: { result: Recommendation; switchBlocked: boolean }) {
+  const [switchPlanId, setSwitchPlanId] = useState<string | null>(null);
   const best = result.offers[0];
   const saves = result.bestSavings !== null && result.bestSavings > 0;
 
@@ -165,10 +205,28 @@ function Results({ result }: { result: Recommendation }) {
               category={result.category}
               current={result.current}
               rank={i + 1}
+              action={
+                <Button
+                  size="sm"
+                  variant={i === 0 && offer.savings > 0 ? "default" : "outline"}
+                  disabled={switchBlocked}
+                  title={switchBlocked ? "Šiai sutarčiai jau yra vykdoma keitimo užklausa" : undefined}
+                  onClick={() => setSwitchPlanId(offer.planId)}
+                >
+                  <Sparkles />
+                  Sutvarkyk už mane
+                </Button>
+              }
             />
           ))
         )}
       </div>
+
+      <Dialog open={switchPlanId !== null} onOpenChange={(open) => !open && setSwitchPlanId(null)}>
+        <DialogContent className="max-h-[90vh] overflow-y-auto sm:max-w-2xl">
+          {switchPlanId && <SwitchDialogContent recommendationId={result.id} planId={switchPlanId} />}
+        </DialogContent>
+      </Dialog>
 
       <ExcludedOffers excluded={result.excluded} />
       <Assumptions assumptions={result.assumptions} />

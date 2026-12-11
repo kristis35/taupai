@@ -576,6 +576,146 @@ export interface RecommendationSummary {
 }
 
 /** RFC 9457 Problem Details – visų API klaidų formatas. */
+// --- Keitimo užklausos („Sutvarkyk už mane“) ---
+
+export type SwitchRequestStatus = "New" | "Reviewing" | "AwaitingCustomer" | "InProgress" | "Completed" | "Cancelled";
+export type SwitchRequestActor = "Customer" | "Admin";
+export type AuthorizationType = "SwitchMandate" | "DataSharing";
+
+export interface SwitchPreviewRequest {
+  recommendationId: string;
+  planId: string;
+}
+
+export interface CreateSwitchRequest extends SwitchPreviewRequest {
+  summaryConfirmed: boolean;
+  consentVersion: string;
+  consents: AuthorizationType[];
+  contactPhone: string | null;
+  note: string | null;
+}
+
+export interface SwitchFee {
+  label: string;
+  amount: number;
+  /** Ar įskaičiuotas į galutinę kainą per laikotarpį. */
+  includedInTotal: boolean;
+  note: string | null;
+}
+
+export interface SwitchConsent {
+  type: AuthorizationType;
+  title: string;
+  text: string;
+}
+
+/** Galutinė suvestinė prieš patvirtinimą. */
+export interface SwitchSummary {
+  recommendationId: string;
+  planId: string;
+  contractId: string;
+  category: ContractCategory;
+  currentProviderName: string;
+  currentPlanName: string | null;
+  contractNumber: string | null;
+  newProviderName: string;
+  newPlanName: string;
+  sourceUrl: string;
+  priceCheckedAt: string;
+  switchDate: string;
+  periodStart: string;
+  months: number;
+  monthlyFee: number;
+  energyPricePerKwh: number | null;
+  monthlyKwh: number | null;
+  firstMonthCost: number;
+  newCost: number;
+  currentCost: number;
+  savings: number;
+  savingsPercent: number;
+  fees: SwitchFee[];
+  oneTimeFeesTotal: number;
+  terms: string[];
+  warnings: string[];
+  calculatedAt: string;
+  validUntil: string;
+  consentVersion: string;
+  consents: SwitchConsent[];
+}
+
+export interface SwitchStatusChange {
+  id: string;
+  fromStatus: SwitchRequestStatus | null;
+  toStatus: SwitchRequestStatus;
+  note: string | null;
+  actor: SwitchRequestActor;
+  createdAt: string;
+}
+
+export interface CustomerAuthorization {
+  id: string;
+  type: AuthorizationType;
+  title: string;
+  textVersion: string;
+  text: string;
+  grantedByName: string;
+  grantedAt: string;
+  revokedAt: string | null;
+  revocationReason: string | null;
+  /** Tik administratoriui. */
+  grantedByEmail: string | null;
+  ipAddress: string | null;
+  userAgent: string | null;
+}
+
+export interface SwitchRequestListItem {
+  id: string;
+  contractId: string | null;
+  category: ContractCategory;
+  status: SwitchRequestStatus;
+  currentProviderName: string;
+  currentPlanName: string | null;
+  newProviderName: string;
+  newPlanName: string;
+  switchDate: string;
+  newCost: number;
+  savings: number;
+  months: number;
+  createdAt: string;
+  updatedAt: string;
+  lastNote: string | null;
+  householdName: string | null;
+}
+
+export interface SwitchRequest {
+  id: string;
+  contractId: string | null;
+  servicePlanId: string | null;
+  status: SwitchRequestStatus;
+  contactPhone: string | null;
+  customerNote: string | null;
+  createdAt: string;
+  updatedAt: string;
+  summaryConfirmedAt: string;
+  completedAt: string | null;
+  cancelledAt: string | null;
+  summary: SwitchSummary;
+  history: SwitchStatusChange[];
+  authorizations: CustomerAuthorization[];
+  canCancel: boolean;
+  canReply: boolean;
+}
+
+export interface AdminSwitchRequest {
+  request: SwitchRequest;
+  householdId: string;
+  householdName: string;
+  householdCity: string | null;
+  createdByName: string | null;
+  createdByEmail: string | null;
+  nextStatuses: SwitchRequestStatus[];
+}
+
 export interface ProblemDetails {
   type?: string;
   title?: string;

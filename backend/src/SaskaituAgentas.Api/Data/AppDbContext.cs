@@ -11,6 +11,9 @@ public class AppDbContext(DbContextOptions<AppDbContext> options) : DbContext(op
     public DbSet<ServicePlan> ServicePlans => Set<ServicePlan>();
     public DbSet<PlanPriceVersion> PlanPriceVersions => Set<PlanPriceVersion>();
     public DbSet<Recommendation> Recommendations => Set<Recommendation>();
+    public DbSet<SwitchRequest> SwitchRequests => Set<SwitchRequest>();
+    public DbSet<SwitchRequestStatusChange> SwitchRequestStatusChanges => Set<SwitchRequestStatusChange>();
+    public DbSet<CustomerAuthorization> CustomerAuthorizations => Set<CustomerAuthorization>();
     public DbSet<Document> Documents => Set<Document>();
     public DbSet<DocumentExtraction> DocumentExtractions => Set<DocumentExtraction>();
     public DbSet<User> Users => Set<User>();

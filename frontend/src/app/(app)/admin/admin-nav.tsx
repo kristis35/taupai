@@ -9,6 +9,7 @@ const ITEMS = [
   { href: "/admin", label: "Vartotojai", exact: true },
   { href: "/admin/providers", label: "Teikėjai", exact: false },
   { href: "/admin/offers", label: "Pasiūlymai", exact: false },
+  { href: "/admin/switch-requests", label: "Keitimo užklausos", exact: false },
 ] as const;
 
 export function AdminNav() {

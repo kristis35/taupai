@@ -5,6 +5,7 @@ export { adminApi } from "./admin";
 export { contractsApi, providersApi } from "./contracts";
 export { documentsApi, DOCUMENT_ACCEPT, DOCUMENT_CONTENT_TYPES } from "./documents";
 export { offerAdminApi, recommendationsApi } from "./offers";
+export { adminSwitchRequestsApi, switchRequestsApi } from "./switch-requests";
 export type * from "./types";
 
 import { api } from "./client";
