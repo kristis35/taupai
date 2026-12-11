@@ -96,9 +96,17 @@ public record RecommendationResponse(
     CreateRecommendationRequest Criteria,
     CalculationAssumptions Assumptions,
     CurrentCostBreakdown Current,
-    /// <summary>Tinkami pasiūlymai, pigiausi pirmi.</summary>
+    /// <summary>Tinkami pasiūlymai, pigiausi pirmi (klientui – be administratoriaus paslėptų).</summary>
     IReadOnlyList<OfferComparison> Offers,
-    IReadOnlyList<ExcludedOffer> Excluded);
+    IReadOnlyList<ExcludedOffer> Excluded,
+    RecommendationOrigin Origin,
+    RecommendationStatus Status,
+    /// <summary>Kada administratorius išsiuntė klientui (kliento palyginimams – null).</summary>
+    DateTimeOffset? SentAt,
+    /// <summary>Administratoriaus komentaras klientui.</summary>
+    string? AdminNote,
+    /// <summary>Administratoriaus rekomenduojamas pasiūlymas.</summary>
+    Guid? RecommendedPlanId);
 
 public record RecommendationSummaryResponse(
     Guid Id,
@@ -109,8 +117,58 @@ public record RecommendationSummaryResponse(
     int Months,
     decimal CurrentCost,
     decimal? BestSavings,
-    int EligibleCount)
+    int EligibleCount,
+    RecommendationOrigin Origin,
+    DateTimeOffset? SentAt)
 {
     public static RecommendationSummaryResponse From(Recommendation r) => new(
-        r.Id, r.ContractId, r.Category, r.CreatedAt, r.PeriodStart, r.Months, r.CurrentCost, r.BestSavings, r.EligibleCount);
+        r.Id, r.ContractId, r.Category, r.CreatedAt, r.PeriodStart, r.Months, r.CurrentCost, r.BestSavings, r.EligibleCount,
+        r.Origin, r.SentAt);
 }
+
+// --- Administratoriaus rekomendacijos (ADM-04) ---
+
+/// <summary>Naujas administratoriaus rekomendacijos juodraštis kliento sutarčiai.</summary>
+public record AdminCreateRecommendationRequest(
+    [Required] Guid HouseholdId,
+    [Required] Guid ContractId,
+    /// <summary>Kriterijai; nenurodžius – numatytieji.</summary>
+    CreateRecommendationRequest? Criteria);
+
+/// <summary>Juodraščio taisymas: ką rodyti klientui, ką rekomenduoti ir komentaras.</summary>
+public record AdminUpdateRecommendationRequest(
+    Guid? RecommendedPlanId,
+    List<Guid>? HiddenPlanIds,
+    [StringLength(2000)] string? AdminNote);
+
+public record AdminRecommendationListItem(
+    Guid Id,
+    Guid HouseholdId,
+    string HouseholdName,
+    Guid ContractId,
+    ContractCategory Category,
+    string CurrentProviderName,
+    string? CurrentPlanName,
+    RecommendationOrigin Origin,
+    RecommendationStatus Status,
+    DateTimeOffset CreatedAt,
+    DateTimeOffset? SentAt,
+    decimal CurrentCost,
+    /// <summary>Iš klientui matomų pasiūlymų.</summary>
+    decimal? BestSavings,
+    int EligibleCount,
+    string? RecommendedOffer);
+
+/// <summary>Rekomendacija administratoriui: visi pasiūlymai (ir paslėpti) bei peržiūros informacija.</summary>
+public record AdminRecommendationResponse(
+    RecommendationResponse Recommendation,
+    Guid HouseholdId,
+    string HouseholdName,
+    /// <summary>Dabartiniai sutarties duomenys (kriterijų formai).</summary>
+    ContractResponse? Contract,
+    IReadOnlyList<Guid> HiddenPlanIds,
+    string? CreatedByName,
+    string? ReviewedByName,
+    /// <summary>Iki kada skaičiavimas laikomas galiojančiu (vėliau prieš siunčiant reikia perskaičiuoti).</summary>
+    DateOnly ValidUntil,
+    bool CanEdit);

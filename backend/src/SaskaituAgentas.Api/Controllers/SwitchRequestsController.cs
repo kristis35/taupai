@@ -84,7 +84,7 @@ public class SwitchRequestsController(ISwitchRequestService service) : Controlle
     }
 }
 
-/// <summary>Keitimo užklausų tvarkymas (tik <c>Admin</c>): būsenų keitimas su komentaru klientui.</summary>
+/// <summary>Keitimo užklausų tvarkymas (tik <c>Admin</c>): būsenos su komentaru klientui, vidinės pastabos, rezultatas.</summary>
 [ApiController]
 [Authorize(Policy = Policies.Admin)]
 [Route("api/admin/switch-requests")]
@@ -117,6 +117,30 @@ public class AdminSwitchRequestsController(ISwitchRequestService service) : Cont
     public async Task<ActionResult<AdminSwitchRequestResponse>> ChangeStatus(Guid id, AdminSwitchStatusRequest request, CancellationToken ct)
     {
         var result = await service.AdminChangeStatusAsync(id, User.GetUserId(), request, ct);
+        return result.IsSuccess ? Ok(result.Value) : this.ToProblem(result);
+    }
+
+    /// <summary>Vidinė pastaba užklausai (klientas nemato).</summary>
+    [HttpPost("{id:guid}/notes")]
+    [ProducesResponseType(StatusCodes.Status400BadRequest)]
+    [ProducesResponseType(StatusCodes.Status404NotFound)]
+    public async Task<ActionResult<AdminSwitchRequestResponse>> AddNote(Guid id, AdminSwitchNoteRequest request, CancellationToken ct)
+    {
+        var result = await service.AdminAddNoteAsync(id, User.GetUserId(), request, ct);
+        return result.IsSuccess ? Ok(result.Value) : this.ToProblem(result);
+    }
+
+    /// <summary>
+    /// Užbaigtos užklausos faktinis sutaupymas ir paslaugos mokestis (įvedama rankiniu būdu). Pakeitimai įrašomi į
+    /// vidines pastabas.
+    /// </summary>
+    [HttpPut("{id:guid}/outcome")]
+    [ProducesResponseType(StatusCodes.Status400BadRequest)]
+    [ProducesResponseType(StatusCodes.Status404NotFound)]
+    [ProducesResponseType(StatusCodes.Status409Conflict)]
+    public async Task<ActionResult<AdminSwitchRequestResponse>> RecordOutcome(Guid id, AdminSwitchOutcomeRequest request, CancellationToken ct)
+    {
+        var result = await service.AdminRecordOutcomeAsync(id, User.GetUserId(), request, ct);
         return result.IsSuccess ? Ok(result.Value) : this.ToProblem(result);
     }
 }

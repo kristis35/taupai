@@ -17,15 +17,25 @@ interface Props {
   rank: number;
   /** Veiksmas kortelės apačioje, pvz. „Sutvarkyk už mane“. */
   action?: React.ReactNode;
+  /** Administratoriaus rekomenduojamas pasiūlymas. */
+  recommended?: boolean;
+  /** Administratoriaus paslėptas (klientas nemato) – rodomas blankiau. */
+  hidden?: boolean;
 }
 
-export function OfferCard({ offer, category, current, rank, action }: Props) {
+export function OfferCard({ offer, category, current, rank, action, recommended, hidden }: Props) {
   const [open, setOpen] = useState(false);
   const cheaper = offer.savings > 0;
   const params = describePlanParams({ ...offer, category });
 
   return (
-    <Card className="gap-0 py-0">
+    <Card
+      className={cn(
+        "gap-0 py-0",
+        recommended && "border-emerald-600/60 ring-1 ring-emerald-600/30",
+        hidden && "opacity-60",
+      )}
+    >
       <CardContent className="grid gap-3 py-4">
         <div className="flex flex-wrap items-start justify-between gap-4">
           <div className="grid gap-1">
@@ -33,6 +43,14 @@ export function OfferCard({ offer, category, current, rank, action }: Props) {
               <span className="text-xs text-muted-foreground tabular-nums">#{rank}</span>
               <h3 className="font-semibold">{offer.providerName}</h3>
               <span className="text-muted-foreground">{offer.planName}</span>
+              {recommended && (
+                <span className="rounded-full border border-emerald-600/40 bg-emerald-600/10 px-2 py-0.5 text-xs font-medium text-emerald-700 dark:text-emerald-400">
+                  Rekomenduojame
+                </span>
+              )}
+              {hidden && (
+                <span className="rounded-full border px-2 py-0.5 text-xs text-muted-foreground">Klientui nerodoma</span>
+              )}
             </div>
             <div className="flex flex-wrap gap-1.5 text-xs">
               {[...params, describeTerm(offer.contractTermMonths)].map((p) => (

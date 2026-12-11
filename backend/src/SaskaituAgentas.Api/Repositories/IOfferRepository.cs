@@ -30,8 +30,20 @@ public interface IOfferRepository
     void RemovePriceVersion(PlanPriceVersion version);
 
     void AddRecommendation(Recommendation recommendation);
+
+    /// <summary>Klientui matomi (išsiųsti) sutarties palyginimai, naujausi pirmi.</summary>
     Task<IReadOnlyList<Recommendation>> GetRecommendationsAsync(Guid householdId, Guid contractId, int take, CancellationToken ct = default);
+
+    /// <summary>Klientui matomas (išsiųstas) palyginimas; juodraščiai negrąžinami.</summary>
     Task<Recommendation?> GetRecommendationAsync(Guid householdId, Guid id, CancellationToken ct = default);
+
+    /// <summary>Visų namų ūkių palyginimai administratoriui (juodraščiai pirmi), su namų ūkiu ir sutartimi.</summary>
+    Task<IReadOnlyList<Recommendation>> ListRecommendationsForAdminAsync(
+        RecommendationStatus? status, RecommendationOrigin? origin, Guid? householdId, int take, CancellationToken ct = default);
+
+    /// <summary>Bet kuris palyginimas (ir juodraštis) su namų ūkiu ir sutartimi (sekamas).</summary>
+    Task<Recommendation?> GetRecommendationForAdminAsync(Guid id, CancellationToken ct = default);
+    void RemoveRecommendation(Recommendation recommendation);
 
     Task SaveChangesAsync(CancellationToken ct = default);
 }

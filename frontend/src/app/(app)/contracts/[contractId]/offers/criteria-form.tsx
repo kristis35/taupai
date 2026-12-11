@@ -42,9 +42,13 @@ interface Props {
   initial?: RecommendationCriteria;
   running: boolean;
   onSubmit: (criteria: RecommendationCriteria) => void;
+  /** Administratoriaus puslapyje – kitas antraštės ir mygtuko tekstas. */
+  title?: string;
+  description?: string;
+  submitLabel?: string;
 }
 
-export function CriteriaForm({ contract, initial, running, onSubmit }: Props) {
+export function CriteriaForm({ contract, initial, running, onSubmit, title, description, submitLabel }: Props) {
   const endsInFuture = contract.endDate !== null && (contract.daysUntilEnd ?? -1) >= 0;
   const afterEnd = endsInFuture ? addDays(contract.endDate!, 1) : null;
 
@@ -77,8 +81,10 @@ export function CriteriaForm({ contract, initial, running, onSubmit }: Props) {
   return (
     <Card>
       <CardHeader>
-        <CardTitle>Jūsų poreikiai</CardTitle>
-        <CardDescription>Pagal juos atrenkami tinkami pasiūlymai. Visi laukai neprivalomi.</CardDescription>
+        <CardTitle>{title ?? "Jūsų poreikiai"}</CardTitle>
+        <CardDescription>
+          {description ?? "Pagal juos atrenkami tinkami pasiūlymai. Visi laukai neprivalomi."}
+        </CardDescription>
       </CardHeader>
       <CardContent>
         <form className="grid gap-4 sm:grid-cols-2" onSubmit={submit}>
@@ -176,7 +182,7 @@ export function CriteriaForm({ contract, initial, running, onSubmit }: Props) {
           <div className="flex justify-end sm:col-span-2">
             <Button type="submit" disabled={running}>
               <Search />
-              {running ? "Skaičiuojama…" : "Palyginti"}
+              {running ? "Skaičiuojama…" : (submitLabel ?? "Palyginti")}
             </Button>
           </div>
         </form>

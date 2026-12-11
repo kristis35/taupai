@@ -165,6 +165,17 @@ function Results({ result, switchBlocked }: { result: Recommendation; switchBloc
 
   return (
     <div className="grid gap-6">
+      {result.origin === "Admin" && (
+        <Alert>
+          <div className="grid gap-1">
+            <span className="font-medium">
+              Šį palyginimą peržiūrėjo ir paruošė mūsų konsultantas
+              {result.sentAt ? ` (${formatDateTime(result.sentAt)})` : ""}.
+            </span>
+            {result.adminNote && <span className="whitespace-pre-wrap">{result.adminNote}</span>}
+          </div>
+        </Alert>
+      )}
       <div className="grid gap-4 sm:grid-cols-3">
         <Tile
           label={`Dabartinė sutartis per ${result.months} mėn.`}
@@ -205,10 +216,19 @@ function Results({ result, switchBlocked }: { result: Recommendation; switchBloc
               category={result.category}
               current={result.current}
               rank={i + 1}
+              recommended={offer.planId === result.recommendedPlanId}
               action={
                 <Button
                   size="sm"
-                  variant={i === 0 && offer.savings > 0 ? "default" : "outline"}
+                  variant={
+                    (
+                      result.recommendedPlanId
+                        ? offer.planId === result.recommendedPlanId
+                        : i === 0 && offer.savings > 0
+                    )
+                      ? "default"
+                      : "outline"
+                  }
                   disabled={switchBlocked}
                   title={switchBlocked ? "Šiai sutarčiai jau yra vykdoma keitimo užklausa" : undefined}
                   onClick={() => setSwitchPlanId(offer.planId)}

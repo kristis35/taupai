@@ -20,7 +20,7 @@ public interface ISwitchRequestRepository
     /// <summary>Visų namų ūkių užklausos administratoriui (seniausios atviros pirmos).</summary>
     Task<IReadOnlyList<SwitchRequest>> ListAllAsync(SwitchRequestStatus? status, CancellationToken ct = default);
 
-    /// <summary>Užklausa su namų ūkiu, eiga ir sutikimais (sekama).</summary>
+    /// <summary>Užklausa su namų ūkiu, eiga, sutikimais ir vidinėmis pastabomis (sekama).</summary>
     Task<SwitchRequest?> GetForAdminAsync(Guid id, CancellationToken ct = default);
 
     Task SaveChangesAsync(CancellationToken ct = default);
@@ -60,6 +60,7 @@ public class SwitchRequestRepository(AppDbContext db) : ISwitchRequestRepository
 
     public Task<SwitchRequest?> GetForAdminAsync(Guid id, CancellationToken ct = default) =>
         db.SwitchRequests.Include(r => r.Household).Include(r => r.StatusChanges).Include(r => r.Authorizations)
+            .Include(r => r.Notes)
             .AsSplitQuery()
             .FirstOrDefaultAsync(r => r.Id == id, ct);
 

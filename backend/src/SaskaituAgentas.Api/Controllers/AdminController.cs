@@ -31,6 +31,27 @@ public class AdminController(IAdminService service, IDocumentService documents, 
         return result.IsSuccess ? Ok(result.Value) : this.ToProblem(result);
     }
 
+    /// <summary>Apžvalga: klientų, sutarčių, užklausų, rekomendacijų ir sutaupymo skaičiai.</summary>
+    [HttpGet("dashboard")]
+    public Task<AdminDashboardResponse> Dashboard(CancellationToken ct) => service.GetDashboardAsync(ct);
+
+    /// <summary>Klientai (namų ūkiai), naujausi pirmi. <paramref name="search"/> – pavadinimas, miestas, nario vardas ar el. paštas.</summary>
+    [HttpGet("households")]
+    public Task<AdminHouseholdListResponse> ListHouseholds(
+        [FromQuery] string? search, [FromQuery] int skip = 0, [FromQuery] int take = 50, CancellationToken ct = default) =>
+        service.ListHouseholdsAsync(search, skip, take, ct);
+
+    /// <summary>Kliento peržiūra: nariai, sutartys, dokumentai, keitimo užklausos ir rekomendacijos. Prieiga žurnaluojama.</summary>
+    [HttpGet("households/{householdId:guid}")]
+    [ProducesResponseType(StatusCodes.Status404NotFound)]
+    public async Task<ActionResult<AdminHouseholdDetailResponse>> GetHousehold(Guid householdId, CancellationToken ct)
+    {
+        var household = await service.GetHouseholdAsync(householdId, ct);
+        if (household is null) return NotFound();
+        logger.LogInformation("Administratorius {AdminId} peržiūrėjo namų ūkio {HouseholdId} duomenis", User.GetUserId(), householdId);
+        return household;
+    }
+
     /// <summary>Bet kurio namų ūkio dokumentų sąrašas (pagalbai klientui).</summary>
     [HttpGet("households/{householdId:guid}/documents")]
     public Task<IReadOnlyList<DocumentResponse>> ListDocuments(Guid householdId, CancellationToken ct) =>

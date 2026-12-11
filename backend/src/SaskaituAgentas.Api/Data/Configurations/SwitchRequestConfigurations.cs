@@ -22,6 +22,10 @@ public class SwitchRequestConfiguration : IEntityTypeConfiguration<SwitchRequest
         builder.Property(r => r.SummaryJson).HasColumnType("jsonb");
         builder.Property(r => r.ContactPhone).HasMaxLength(32);
         builder.Property(r => r.CustomerNote).HasMaxLength(1000);
+        builder.Property(r => r.ActualSavings).HasPrecision(12, 2);
+        builder.Property(r => r.ActualSavingsNote).HasMaxLength(1000);
+        builder.Property(r => r.ServiceFee).HasPrecision(12, 2);
+        builder.Property(r => r.ServiceFeeNote).HasMaxLength(1000);
 
         builder.HasIndex(r => new { r.HouseholdId, r.CreatedAt });
         builder.HasIndex(r => new { r.Status, r.CreatedAt });
@@ -65,6 +69,22 @@ public class SwitchRequestStatusChangeConfiguration : IEntityTypeConfiguration<S
         builder.HasOne(c => c.SwitchRequest)
             .WithMany(r => r.StatusChanges)
             .HasForeignKey(c => c.SwitchRequestId)
+            .OnDelete(DeleteBehavior.Cascade);
+    }
+}
+
+public class SwitchRequestNoteConfiguration : IEntityTypeConfiguration<SwitchRequestNote>
+{
+    public void Configure(EntityTypeBuilder<SwitchRequestNote> builder)
+    {
+        builder.HasKey(n => n.Id);
+        builder.Property(n => n.AuthorName).HasMaxLength(200).IsRequired();
+        builder.Property(n => n.Text).HasMaxLength(2000).IsRequired();
+        builder.HasIndex(n => new { n.SwitchRequestId, n.CreatedAt });
+
+        builder.HasOne(n => n.SwitchRequest)
+            .WithMany(r => r.Notes)
+            .HasForeignKey(n => n.SwitchRequestId)
             .OnDelete(DeleteBehavior.Cascade);
     }
 }

@@ -1,7 +1,7 @@
 export { api, apiBlob, apiFetch, ApiError, onSessionExpired, refreshSession } from "./client";
 export { authApi } from "./auth";
 export { householdsApi } from "./households";
-export { adminApi } from "./admin";
+export { adminApi, adminRecommendationsApi } from "./admin";
 export { contractsApi, providersApi } from "./contracts";
 export { documentsApi, DOCUMENT_ACCEPT, DOCUMENT_CONTENT_TYPES } from "./documents";
 export { offerAdminApi, recommendationsApi } from "./offers";

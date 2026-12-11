@@ -28,6 +28,14 @@ public interface ISwitchRequestService
     Task<ServiceResult<AdminSwitchRequestResponse>> AdminGetAsync(Guid id, CancellationToken ct = default);
     Task<ServiceResult<AdminSwitchRequestResponse>> AdminChangeStatusAsync(
         Guid id, Guid adminUserId, AdminSwitchStatusRequest request, CancellationToken ct = default);
+
+    /// <summary>Vidinė pastaba (klientas nemato).</summary>
+    Task<ServiceResult<AdminSwitchRequestResponse>> AdminAddNoteAsync(
+        Guid id, Guid adminUserId, AdminSwitchNoteRequest request, CancellationToken ct = default);
+
+    /// <summary>Faktinis sutaupymas ir paslaugos mokestis užbaigtai užklausai (ADM-06).</summary>
+    Task<ServiceResult<AdminSwitchRequestResponse>> AdminRecordOutcomeAsync(
+        Guid id, Guid adminUserId, AdminSwitchOutcomeRequest request, CancellationToken ct = default);
 }
 
 /// <summary>
@@ -216,6 +224,88 @@ public class SwitchRequestService(
         return ServiceResult<AdminSwitchRequestResponse>.Ok(await ToAdminResponseAsync(r, ct));
     }
 
+    public async Task<ServiceResult<AdminSwitchRequestResponse>> AdminAddNoteAsync(
+        Guid id, Guid adminUserId, AdminSwitchNoteRequest request, CancellationToken ct = default)
+    {
+        var r = await requests.GetForAdminAsync(id, ct);
+        if (r is null) return ServiceResult<AdminSwitchRequestResponse>.Fail(ServiceError.NotFound, "Užklausa nerasta.");
+        var text = Clean(request.Text);
+        if (text is null) return ServiceResult<AdminSwitchRequestResponse>.Fail(ServiceError.Validation, "Įrašykite pastabą.");
+
+        await AddNoteAsync(r, adminUserId, text, ct);
+        await requests.SaveChangesAsync(ct);
+        return ServiceResult<AdminSwitchRequestResponse>.Ok(await ToAdminResponseAsync(r, ct));
+    }
+
+    public async Task<ServiceResult<AdminSwitchRequestResponse>> AdminRecordOutcomeAsync(
+        Guid id, Guid adminUserId, AdminSwitchOutcomeRequest request, CancellationToken ct = default)
+    {
+        var r = await requests.GetForAdminAsync(id, ct);
+        if (r is null) return ServiceResult<AdminSwitchRequestResponse>.Fail(ServiceError.NotFound, "Užklausa nerasta.");
+        if (r.Status != SwitchRequestStatus.Completed)
+            return ServiceResult<AdminSwitchRequestResponse>.Fail(ServiceError.Conflict,
+                "Faktinį sutaupymą ir paslaugos mokestį galima registruoti tik užbaigtai užklausai.");
+        if (request.ActualSavings is null != request.ActualSavingsMonths is null)
+            return ServiceResult<AdminSwitchRequestResponse>.Fail(ServiceError.Validation,
+                "Nurodykite faktinį sutaupymą kartu su laikotarpiu (mėn.).");
+        if (request.ServiceFee is null && request.ServiceFeePaidOn is not null)
+            return ServiceResult<AdminSwitchRequestResponse>.Fail(ServiceError.Validation,
+                "Apmokėjimo data nurodoma tik kartu su paslaugos mokesčiu.");
+        if (request.ServiceFeePaidOn is { } paid && paid > LocalCalendar.Today(clock))
+            return ServiceResult<AdminSwitchRequestResponse>.Fail(ServiceError.Validation, "Apmokėjimo data negali būti ateityje.");
+
+        var now = clock.GetUtcNow();
+        var changes = new List<string>();
+        var savingsNote = Clean(request.ActualSavingsNote);
+        if (r.ActualSavings != request.ActualSavings || r.ActualSavingsMonths != request.ActualSavingsMonths
+            || r.ActualSavingsNote != savingsNote)
+        {
+            r.ActualSavings = request.ActualSavings;
+            r.ActualSavingsMonths = request.ActualSavingsMonths;
+            r.ActualSavingsNote = savingsNote;
+            r.ActualSavingsRecordedAt = request.ActualSavings is null ? null : now;
+            r.ActualSavingsRecordedByUserId = request.ActualSavings is null ? null : adminUserId;
+            changes.Add(request.ActualSavings is { } s
+                ? $"Faktinis sutaupymas: {s:0.00} € per {request.ActualSavingsMonths} mėn."
+                : "Faktinis sutaupymas pašalintas.");
+        }
+
+        var feeNote = Clean(request.ServiceFeeNote);
+        if (r.ServiceFee != request.ServiceFee || r.ServiceFeeNote != feeNote || r.ServiceFeePaidOn != request.ServiceFeePaidOn)
+        {
+            r.ServiceFee = request.ServiceFee;
+            r.ServiceFeeNote = feeNote;
+            r.ServiceFeePaidOn = request.ServiceFeePaidOn;
+            r.ServiceFeeRecordedAt = request.ServiceFee is null ? null : now;
+            r.ServiceFeeRecordedByUserId = request.ServiceFee is null ? null : adminUserId;
+            changes.Add(request.ServiceFee is { } fee
+                ? $"Paslaugos mokestis: {fee:0.00} €" + (request.ServiceFeePaidOn is { } p ? $", apmokėta {p:yyyy-MM-dd}." : ", neapmokėta.")
+                : "Paslaugos mokestis pašalintas.");
+        }
+
+        if (changes.Count > 0)
+        {
+            // Pakeitimų istorija – vidinėse pastabose.
+            await AddNoteAsync(r, adminUserId, string.Join(" ", changes), ct);
+            await requests.SaveChangesAsync(ct);
+            logger.LogInformation("Administratorius {AdminId} užregistravo keitimo užklausos {RequestId} rezultatą", adminUserId, r.Id);
+        }
+        return ServiceResult<AdminSwitchRequestResponse>.Ok(await ToAdminResponseAsync(r, ct));
+    }
+
+    private async Task AddNoteAsync(SwitchRequest r, Guid adminUserId, string text, CancellationToken ct)
+    {
+        var author = await users.GetByIdAsync(adminUserId, ct);
+        // Be Id: EF sugeneruoja raktą ir naują įrašą (rastą per navigaciją) prideda, o ne bando atnaujinti.
+        r.Notes.Add(new SwitchRequestNote
+        {
+            SwitchRequestId = r.Id,
+            AuthorUserId = adminUserId,
+            AuthorName = author?.FullName ?? "Administratorius",
+            Text = text,
+        });
+    }
+
     // --- Suvestinė (SW-03) ---
 
     private record BuiltSummary(SwitchSummary Summary, Contract Contract);
@@ -230,7 +320,7 @@ public class SwitchRequestService(
 
         var assumptions = JsonSerializer.Deserialize<CalculationAssumptions>(recommendation.AssumptionsJson, Json)!;
         var result = JsonSerializer.Deserialize<RecommendationResult>(recommendation.ResultJson, Json)!;
-        var offer = result.Offers.FirstOrDefault(o => o.PlanId == planId);
+        var offer = recommendation.HiddenPlanIds.Contains(planId) ? null : result.Offers.FirstOrDefault(o => o.PlanId == planId);
         if (offer is null) return Fail(ServiceError.NotFound, "Šio pasiūlymo palyginime nėra.");
 
         var today = LocalCalendar.Today(clock);
@@ -380,7 +470,16 @@ public class SwitchRequestService(
         var creator = r.CreatedByUserId is { } uid ? await users.GetByIdAsync(uid, ct) : null;
         return new AdminSwitchRequestResponse(
             ToResponse(r, admin: true), r.HouseholdId, r.Household?.Name ?? "", r.Household?.City,
-            creator?.FullName, creator?.Email, SwitchWorkflow.NextForAdmin(r.Status));
+            creator?.FullName, creator?.Email, SwitchWorkflow.NextForAdmin(r.Status),
+            r.Notes.OrderByDescending(n => n.CreatedAt).ThenByDescending(n => n.Id)
+                .Select(n => new SwitchNoteResponse(n.Id, n.AuthorName, n.Text, n.CreatedAt)).ToList(),
+            new SwitchOutcomeResponse(
+                r.Savings, r.Months,
+                r.ActualSavings, r.ActualSavingsMonths,
+                r.ActualSavings is { } s && r.ActualSavingsMonths is { } m and > 0 ? Math.Round(s / m * 12, 2) : null,
+                r.ActualSavingsNote, r.ActualSavingsRecordedAt,
+                r.ServiceFee, r.ServiceFeeNote, r.ServiceFeePaidOn, r.ServiceFeeRecordedAt,
+                r.Status == SwitchRequestStatus.Completed));
     }
 
     private static SwitchRequestResponse ToResponse(SwitchRequest r, bool admin) => new(

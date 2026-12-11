@@ -12,8 +12,8 @@ import { CATEGORY_LABELS, formatDate, formatDateTime, formatMoney } from "@/lib/
 import { errorMessage } from "@/lib/errors";
 import { SWITCH_STATUSES, SWITCH_STATUS_LABELS } from "@/lib/switching/format";
 
-export function AdminSwitchRequests() {
-  const [status, setStatus] = useState<SwitchRequestStatus | "">("");
+export function AdminSwitchRequests({ initialStatus }: { initialStatus?: SwitchRequestStatus }) {
+  const [status, setStatus] = useState<SwitchRequestStatus | "">(initialStatus ?? "");
   const [data, setData] = useState<{ status: string; list: SwitchRequestListItem[] } | null>(null);
   const [error, setError] = useState<string | null>(null);
   const loading = data?.status !== status;
