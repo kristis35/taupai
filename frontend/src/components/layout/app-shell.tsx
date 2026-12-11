@@ -12,6 +12,7 @@ const NAV = [
   { href: "/dashboard", label: "Apžvalga" },
   { href: "/contracts", label: "Sutartys" },
   { href: "/documents", label: "Dokumentai" },
+  { href: "/switch-requests", label: "Keitimai" },
   { href: "/settings", label: "Nustatymai" },
 ] as const;
 

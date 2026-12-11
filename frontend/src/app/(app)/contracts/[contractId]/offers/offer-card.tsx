@@ -15,9 +15,11 @@ interface Props {
   category: ContractCategory;
   current: { months: MonthCost[]; total: number };
   rank: number;
+  /** Veiksmas kortelės apačioje, pvz. „Sutvarkyk už mane“. */
+  action?: React.ReactNode;
 }
 
-export function OfferCard({ offer, category, current, rank }: Props) {
+export function OfferCard({ offer, category, current, rank, action }: Props) {
   const [open, setOpen] = useState(false);
   const cheaper = offer.savings > 0;
   const params = describePlanParams({ ...offer, category });
@@ -85,10 +87,13 @@ export function OfferCard({ offer, category, current, rank }: Props) {
             Teikėjo pasiūlymas · kaina patikrinta {offer.priceCheckedAt}
             <ExternalLink className="size-3" />
           </a>
-          <Button variant="ghost" size="sm" onClick={() => setOpen((o) => !o)} aria-expanded={open}>
-            Detalus palyginimas
-            <ChevronDown className={cn("transition-transform", open && "rotate-180")} />
-          </Button>
+          <div className="flex flex-wrap items-center gap-2">
+            <Button variant="ghost" size="sm" onClick={() => setOpen((o) => !o)} aria-expanded={open}>
+              Detalus palyginimas
+              <ChevronDown className={cn("transition-transform", open && "rotate-180")} />
+            </Button>
+            {action}
+          </div>
         </div>
 
         {open && <Details offer={offer} current={current} />}
