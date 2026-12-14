@@ -12,6 +12,9 @@ const ITEMS = [
   { href: "/admin/switch-requests", label: "Keitimo užklausos", exact: false },
   { href: "/admin/offers", label: "Pasiūlymai", exact: false },
   { href: "/admin/providers", label: "Teikėjai", exact: false },
+  { href: "/admin/price-sources", label: "Kainų šaltiniai", exact: false },
+  { href: "/admin/billing", label: "Sąskaitos", exact: false },
+  { href: "/admin/analytics", label: "Analitika", exact: false },
   { href: "/admin/users", label: "Vartotojai", exact: false },
 ] as const;
 

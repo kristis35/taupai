@@ -31,7 +31,10 @@ public record ContractResponse(
     int? DaysUntilEnd,
     int DocumentCount,
     DateTimeOffset CreatedAt,
-    DateTimeOffset UpdatedAt)
+    DateTimeOffset UpdatedAt,
+    SubscriptionKind? SubscriptionKind = null,
+    BillingCycle BillingCycle = BillingCycle.Monthly,
+    UsageFrequency Usage = UsageFrequency.Unknown)
 {
     public static ContractResponse From(Contract c, int documentCount, DateOnly today, int reminderDays)
     {
@@ -50,7 +53,7 @@ public record ContractResponse(
             c.Id, c.HouseholdId, c.Category, c.ProviderId, c.ProviderName, c.PlanName, c.ContractNumber,
             c.MonthlyCost, c.StartDate, c.EndDate, c.DiscountEndDate, c.MonthlyCostAfterDiscount, daysUntilDiscountEnd,
             ContractPricing.MonthlyCostOn(c, today), c.TerminationFee, c.TerminationTerms,
-            c.Notes, status, daysUntilEnd, documentCount, c.CreatedAt, c.UpdatedAt);
+            c.Notes, status, daysUntilEnd, documentCount, c.CreatedAt, c.UpdatedAt, c.SubscriptionKind, c.BillingCycle, c.Usage);
     }
 }
 
@@ -80,4 +83,8 @@ public record UpsertContractRequest(
     /// <summary>Išankstinio nutraukimo mokestis, €.</summary>
     [Range(0, 100000)] decimal? TerminationFee,
     [StringLength(500)] string? TerminationTerms,
-    [StringLength(2000)] string? Notes);
+    [StringLength(2000)] string? Notes,
+    /// <summary>TV / prenumeratos rūšis (tik kategorijoms Tv ir Subscription).</summary>
+    SubscriptionKind? SubscriptionKind = null,
+    BillingCycle? BillingCycle = null,
+    UsageFrequency? Usage = null);

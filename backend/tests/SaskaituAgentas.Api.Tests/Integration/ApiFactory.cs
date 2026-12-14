@@ -32,6 +32,9 @@ public class ApiFactory : WebApplicationFactory<Program>, IAsyncLifetime
     public FakeAiExtractor Ai { get; } = new();
     public FakeVirusScanner Scanner { get; } = new();
 
+    /// <summary>Kainų šaltinių HTTP atsakymai (NEXT-04) pagal adresą.</summary>
+    public FakeHttpHandler PriceSourcesHttp { get; } = new();
+
     /// <summary>Papildomi nustatymai konkrečiam testų rinkiniui (pvz. maži užklausų limitai).</summary>
     protected virtual IDictionary<string, string?> ExtraSettings => new Dictionary<string, string?>();
 
@@ -59,6 +62,11 @@ public class ApiFactory : WebApplicationFactory<Program>, IAsyncLifetime
             ["RateLimiting:ExpensivePer10Minutes"] = "1000",
             ["RateLimiting:GlobalPermitsPerMinute"] = "100000",
             ["Retention:Enabled"] = "false",
+            ["Payments:WorkerEnabled"] = "false",
+            ["Reports:WorkerEnabled"] = "false",
+            ["PriceSources:WorkerEnabled"] = "false",
+            ["PriceSources:AllowInsecureHttp"] = "true",
+            ["PriceSources:EntsoeSecurityToken"] = "test-token",
         };
         foreach (var (key, value) in ExtraSettings) settings[key] = value;
         foreach (var (key, value) in settings) builder.UseSetting(key, value);
@@ -69,6 +77,8 @@ public class ApiFactory : WebApplicationFactory<Program>, IAsyncLifetime
             services.AddSingleton<IDocumentAiExtractor>(Ai);
             services.RemoveAll<IVirusScanner>();
             services.AddSingleton<IVirusScanner>(Scanner);
+            services.AddHttpClient(SaskaituAgentas.Api.PriceSources.PriceImportService.HttpClientName)
+                .ConfigurePrimaryHttpMessageHandler(() => PriceSourcesHttp);
         });
     }
 
@@ -224,4 +234,26 @@ public class FakeVirusScanner : IVirusScanner
         ScanVerdict.Unavailable => new ScanResult(ScanVerdict.Unavailable, Error: "down"),
         _ => ScanResult.Clean,
     });
+}
+
+/// <summary>Netikras HTTP: atsakymai pagal adreso pradžią; kitiems – 404.</summary>
+public class FakeHttpHandler : HttpMessageHandler
+{
+    private readonly System.Collections.Concurrent.ConcurrentDictionary<string, (HttpStatusCode Status, string Body, string ContentType)> responses = new();
+    public System.Collections.Concurrent.ConcurrentQueue<Uri> Requests { get; } = new();
+
+    public void Set(string urlPrefix, string body, HttpStatusCode status = HttpStatusCode.OK, string contentType = "application/json") =>
+        responses[urlPrefix] = (status, body, contentType);
+
+    protected override Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken cancellationToken)
+    {
+        Requests.Enqueue(request.RequestUri!);
+        var url = request.RequestUri!.ToString();
+        var match = responses.Where(r => url.StartsWith(r.Key, StringComparison.Ordinal)).OrderByDescending(r => r.Key.Length).FirstOrDefault();
+        if (match.Key is null) return Task.FromResult(new HttpResponseMessage(HttpStatusCode.NotFound));
+        return Task.FromResult(new HttpResponseMessage(match.Value.Status)
+        {
+            Content = new StringContent(match.Value.Body, System.Text.Encoding.UTF8, match.Value.ContentType),
+        });
+    }
 }

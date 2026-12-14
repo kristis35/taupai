@@ -5,15 +5,19 @@ using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Options;
 using Microsoft.IdentityModel.Tokens;
+using SaskaituAgentas.Api.Analytics;
 using SaskaituAgentas.Api.Auth;
+using SaskaituAgentas.Api.Billing;
 using SaskaituAgentas.Api.Configuration;
 using SaskaituAgentas.Api.Controllers;
 using SaskaituAgentas.Api.Data;
 using SaskaituAgentas.Api.Extraction;
 using SaskaituAgentas.Api.Models;
+using SaskaituAgentas.Api.PriceSources;
 using SaskaituAgentas.Api.Repositories;
 using SaskaituAgentas.Api.Services;
 using SaskaituAgentas.Api.Storage;
+using SaskaituAgentas.Api.Subscriptions;
 
 // Docker HEALTHCHECK: `dotnet SaskaituAgentas.Api.dll healthcheck` – be curl/wget vykdymo aplinkos atvaizde.
 if (args is ["healthcheck", ..])
@@ -97,6 +101,47 @@ builder.Services.AddScoped<IOfferCatalogService, OfferCatalogService>();
 builder.Services.AddScoped<IRecommendationService, RecommendationService>();
 builder.Services.AddScoped<ISwitchRequestService, SwitchRequestService>();
 
+// NEXT-02: šeimos narių prieigos (kvietimai, vaidmenys, „tik peržiūra“)
+builder.Services.AddOptions<AppSettings>().BindConfiguration(AppSettings.Section).ValidateDataAnnotations().ValidateOnStart();
+builder.Services.AddScoped<IHouseholdMembersService, HouseholdMembersService>();
+
+// NEXT-01: mokėjimai (Paysera), sąskaitos, prenumerata
+builder.Services.AddOptions<PaymentSettings>().BindConfiguration(PaymentSettings.Section)
+    .Validate(s => s.Provider != PaymentProviderKind.Test || s.AllowTestProviderInProduction || !builder.Environment.IsProduction(),
+        "Produkcijoje bandomasis mokėjimų tiekėjas neleidžiamas: Payments:Provider=Paysera arba None.")
+    .Validate(s => s.Provider != PaymentProviderKind.Paysera || (s.Paysera.ProjectId > 0 && !string.IsNullOrEmpty(s.Paysera.Password)),
+        "Paysera: nurodykite Payments:Paysera:ProjectId ir Payments:Paysera:Password.")
+    .ValidateOnStart();
+builder.Services.AddSingleton<TestPaymentProvider>();
+builder.Services.AddSingleton<PayseraPaymentProvider>();
+builder.Services.AddSingleton<IPaymentProvider>(sp => sp.GetRequiredService<IOptions<PaymentSettings>>().Value.Provider switch
+{
+    PaymentProviderKind.Paysera => sp.GetRequiredService<PayseraPaymentProvider>(),
+    PaymentProviderKind.None => new NoPaymentProvider(),
+    _ => sp.GetRequiredService<TestPaymentProvider>(),
+});
+builder.Services.AddScoped<IBillingService, BillingService>();
+builder.Services.AddHostedService<BillingWorker>();
+
+// NEXT-03: TV ir prenumeratų analizė
+builder.Services.AddScoped<ISubscriptionService, SubscriptionService>();
+
+// NEXT-04: kainoraščių gavimas iš leidžiamų šaltinių (robots.txt, identifikuojantis User-Agent)
+builder.Services.AddOptions<PriceSourceSettings>().BindConfiguration(PriceSourceSettings.Section).ValidateDataAnnotations().ValidateOnStart();
+builder.Services.AddHttpClient(PriceImportService.HttpClientName, (sp, http) =>
+    {
+        http.Timeout = TimeSpan.FromSeconds(60);
+        http.DefaultRequestHeaders.UserAgent.ParseAdd(sp.GetRequiredService<IOptions<PriceSourceSettings>>().Value.UserAgent);
+    })
+    .RemoveAllLoggers(); // ENTSO-E raktas – užklausos adrese, todėl adresų į žurnalą nerašome
+builder.Services.AddSingleton<RobotsTxtChecker>();
+builder.Services.AddScoped<IPriceImportService, PriceImportService>();
+builder.Services.AddHostedService<PriceImportWorker>();
+
+// NEXT-05: realių sutaupymų analitika ir mėnesio ataskaitos
+builder.Services.AddScoped<IAnalyticsService, AnalyticsService>();
+builder.Services.AddHostedService<MonthlyReportWorker>();
+
 // Privati dokumentų saugykla (failų sistema už žiniatinklio šaknies; failai pasiekiami tik per API)
 // Failai šifruojami (Documents:EncryptAtRest) ir prieš įrašant patikrinami antivirusine programa (Antivirus:Mode).
 builder.Services.AddSingleton<LocalDocumentStorage>();
@@ -170,7 +215,7 @@ builder.Services.AddCors(options => options.AddPolicy(CorsSettings.FrontendPolic
     .AllowCredentials()
     .WithExposedHeaders("Location")));
 
-builder.Services.AddControllers()
+builder.Services.AddControllers(o => o.Filters.Add<ViewerReadOnlyFilter>())
     .AddJsonOptions(o => o.JsonSerializerOptions.Converters.Add(new JsonStringEnumConverter()));
 builder.Services.AddProblemDetails();
 builder.Services.AddOpenApi(options => options.AddDocumentTransformer<SessionSecuritySchemeTransformer>());

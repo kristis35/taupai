@@ -13,7 +13,10 @@ namespace SaskaituAgentas.Api.Extraction;
 public static class ExtractionSchemas
 {
     public static readonly IReadOnlySet<ContractCategory> Supported =
-        new HashSet<ContractCategory> { ContractCategory.Electricity, ContractCategory.Mobile, ContractCategory.Internet };
+        new HashSet<ContractCategory>
+        {
+            ContractCategory.Electricity, ContractCategory.Mobile, ContractCategory.Internet, ContractCategory.Tv, ContractCategory.Subscription,
+        };
 
     public static bool IsSupported(ContractCategory category) => Supported.Contains(category);
 
@@ -23,6 +26,8 @@ public static class ExtractionSchemas
         ContractCategory.Electricity => Build(ElectricityPlan(), ElectricityUsage()),
         ContractCategory.Mobile => Build(MobilePlan(), MobileUsage()),
         ContractCategory.Internet => Build(InternetPlan(), InternetUsage()),
+        ContractCategory.Tv => Build(TvPlan(), TvUsage()),
+        ContractCategory.Subscription => Build(SubscriptionPlan(), SubscriptionUsage()),
         _ => throw new ArgumentOutOfRangeException(nameof(category), category, "Ištraukimo schema šiai paslaugai nesukurta."),
     };
 
@@ -188,6 +193,40 @@ public static class ExtractionSchemas
         ["dataUsedGb"] = Num("Data used in the billing period in GB, if shown (mobile home internet)."),
         ["extraCharges"] = Num("Charges beyond the plan in EUR including VAT."),
     }, "Home internet usage for the billing period.");
+
+    // ---------- Televizija (NEXT-03) ----------
+
+    private static JsonObject TvPlan() => Obj(new()
+    {
+        ["technology"] = Enum("TV delivery: iptv (interaktyvi TV per internetą), cable (kabelinė), satellite (palydovinė), terrestrial (antžeminė), streaming (tik internetu, programėlė), other.",
+            nullable: true, "iptv", "cable", "satellite", "terrestrial", "streaming", "other"),
+        ["channelCount"] = Int("Number of TV channels in the package (kanalų skaičius)."),
+        ["includedServices"] = Str("Streaming services included in the package, comma-separated (e.g. 'Go3, Telia Play, HBO Max'). Null if none."),
+        ["equipmentMonthlyFee"] = Num("Monthly TV box / equipment rent in EUR including VAT (priedėlio nuoma)."),
+        ["bundledWithInternet"] = Bool("Whether the TV is sold together with internet in one package."),
+    }, "TV package.");
+
+    private static JsonObject TvUsage() => Obj(new()
+    {
+        ["extraCharges"] = Num("Extra charges in the period (filmų nuoma, papildomi paketai) in EUR including VAT."),
+    }, "TV usage for the billing period.");
+
+    // ---------- Prenumeratos (NEXT-03) ----------
+
+    private static JsonObject SubscriptionPlan() => Obj(new()
+    {
+        ["serviceKind"] = Enum("Kind of subscription: video_streaming (filmai, serialai), music, tv_package, sports, gaming, cloud (debesų saugykla), news (naujienos, knygos, žurnalai), software, fitness, other.",
+            nullable: true, "video_streaming", "music", "tv_package", "sports", "gaming", "cloud", "news", "software", "fitness", "other"),
+        ["billingCycle"] = Enum("How often it is charged: monthly, quarterly, annual.", nullable: true, "monthly", "quarterly", "annual"),
+        ["chargedAmount"] = Num("Amount charged per billing cycle in EUR including VAT (for annual plans – the yearly amount)."),
+        ["userCount"] = Int("Number of users / profiles / accounts included (e.g. 6 for a family plan)."),
+        ["nextRenewalDate"] = Date("Next renewal / charge date if stated."),
+    }, "Subscription plan.");
+
+    private static JsonObject SubscriptionUsage() => Obj(new()
+    {
+        ["trialEndDate"] = Date("Date a free trial or promotional period ends, if stated."),
+    }, "Subscription details for the period.");
 
     // ---------- Pagalbinės ----------
 

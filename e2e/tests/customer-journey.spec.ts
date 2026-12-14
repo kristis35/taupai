@@ -87,6 +87,31 @@ test("registracija → sąskaita → analizė → pasiūlymas → patvirtinimas 
     await expect(page.getByText(`Būsena: ${label}`).first()).toBeVisible();
   }
   await page.screenshot({ path: "test-results/journey-06-admin.png", fullPage: true });
+
+  // 6a. NEXT-01: pardavėjo rekvizitai, faktinis sutaupymas ir sąskaita (10 % nuo pirmųjų metų sutaupymo)
+  await page.goto("/admin/billing");
+  await page.getByLabel("Pardavėjas").fill("UAB Sąskaitų agentas");
+  await page.getByLabel("Įmonės kodas").fill("300000000");
+  await page.getByLabel("Adresas").fill("Gedimino pr. 1, Vilnius");
+  await page.getByRole("button", { name: "Išsaugoti" }).click();
+  await expect(page.getByText("Išsaugota.")).toBeVisible();
+
+  await page.goto(`/admin/switch-requests/${requestId}`);
+  await page.getByLabel("Sutaupyta, €").fill("120");
+  await page.getByLabel("Per kiek mėnesių").fill("12");
+  await page.getByRole("button", { name: "Išsaugoti rezultatą" }).click();
+  await expect(page.getByText("Per metus: 120,00 €")).toBeVisible();
+  page.once("dialog", (d) => void d.accept());
+  await page.getByRole("button", { name: "Išrašyti sąskaitą" }).click();
+  await expect(page.getByRole("link", { name: /^SA-\d{6}$/ })).toBeVisible();
+  await page.screenshot({ path: "test-results/next-01-admin-invoice.png", fullPage: true });
+
+  // 6b. NEXT-04: kainų šaltinių puslapis
+  await page.goto("/admin/price-sources");
+  await expect(page.getByText(/Naudojame tik šaltinius, kurie leidžia automatinį duomenų gavimą/)).toBeVisible();
+  await page.getByRole("button", { name: "Pridėti šaltinį" }).click();
+  await page.getByLabel("Tipas").selectOption("EntsoeDayAhead");
+  await page.screenshot({ path: "test-results/next-04-price-sources.png", fullPage: true });
   await logout(page);
 
   // 7. Klientas mato užbaigtą keitimą
@@ -94,4 +119,16 @@ test("registracija → sąskaita → analizė → pasiūlymas → patvirtinimas 
   await page.goto(requestUrl);
   await expect(page.getByText("Užbaigta").first()).toBeVisible();
   await page.screenshot({ path: "test-results/journey-07-completed.png", fullPage: true });
+
+  // 8. NEXT-01: klientas apmoka sąskaitą (bandomasis mokėjimų tiekėjas)
+  await page.goto("/billing");
+  await expect(page.getByText("10% pirmųjų metų sutaupymo")).toBeVisible();
+  await page.getByRole("link", { name: /SA-\d{6}/ }).click();
+  await expect(page.getByText("12,00 €").first()).toBeVisible();
+  await page.screenshot({ path: "test-results/next-01-invoice.png", fullPage: true });
+  await page.getByRole("button", { name: "Apmokėti" }).click();
+  await expect(page).toHaveURL(/\/billing\/test-checkout/);
+  await page.getByRole("button", { name: "Apmokėti" }).click();
+  await expect(page.getByText("Ačiū, sąskaita apmokėta.")).toBeVisible();
+  await page.screenshot({ path: "test-results/next-01-paid.png", fullPage: true });
 });

@@ -10,7 +10,9 @@ public record RegisterRequest(
     /// <summary>Namų ūkio pavadinimas; jei nenurodytas – „{Vardas} namų ūkis“.</summary>
     [StringLength(200)] string? HouseholdName,
     /// <summary>Sutinku su paslaugų sąlygomis ir susipažinau su privatumo politika (privaloma).</summary>
-    bool AcceptTerms = false);
+    bool AcceptTerms = false,
+    /// <summary>Kvietimo į esamą namų ūkį žetonas (NEXT-02): tada naujas namų ūkis nekuriamas.</summary>
+    [StringLength(200)] string? InvitationToken = null);
 
 public record LoginRequest(
     [Required, EmailAddress] string Email,

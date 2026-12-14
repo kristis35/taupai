@@ -42,6 +42,17 @@ public class Contract
 
     public string? Notes { get; set; }
 
+    // --- TV ir prenumeratos (NEXT-03) ---
+
+    /// <summary>Prenumeratos / TV paslaugos rūšis; kitoms kategorijoms null.</summary>
+    public SubscriptionKind? SubscriptionKind { get; set; }
+
+    /// <summary>Kaip dažnai mokama (informacijai; <see cref="MonthlyCost"/> – mėnesio ekvivalentas).</summary>
+    public BillingCycle BillingCycle { get; set; } = BillingCycle.Monthly;
+
+    /// <summary>Kaip dažnai naudojama (nurodo vartotojas).</summary>
+    public UsageFrequency Usage { get; set; } = UsageFrequency.Unknown;
+
     public DateTimeOffset CreatedAt { get; set; }
     public DateTimeOffset UpdatedAt { get; set; }
 

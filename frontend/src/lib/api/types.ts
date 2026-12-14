@@ -4,7 +4,7 @@
 export type UserRole = "Customer" | "Admin";
 
 /** Vaidmuo namų ūkyje. */
-export type HouseholdRole = "Owner" | "Member";
+export type HouseholdRole = "Owner" | "Member" | "Viewer";
 
 export interface User {
   id: string;
@@ -62,6 +62,8 @@ export interface RegisterRequest {
   householdName?: string;
   /** Sutinku su paslaugų sąlygomis ir privatumo politika (privaloma). */
   acceptTerms: boolean;
+  /** Kvietimo į esamą namų ūkį žetonas (NEXT-02). */
+  invitationToken?: string;
 }
 
 export interface LoginRequest {
@@ -171,7 +173,25 @@ export interface Contract {
   documentCount: number;
   createdAt: string;
   updatedAt: string;
+  /** TV ir prenumeratos (NEXT-03). */
+  subscriptionKind: SubscriptionKind | null;
+  billingCycle: BillingCycle;
+  usage: UsageFrequency;
 }
+
+export type SubscriptionKind =
+  | "VideoStreaming"
+  | "Music"
+  | "TvPackage"
+  | "Sports"
+  | "Gaming"
+  | "Cloud"
+  | "News"
+  | "Software"
+  | "Fitness"
+  | "Other";
+export type BillingCycle = "Monthly" | "Quarterly" | "Annual";
+export type UsageFrequency = "Unknown" | "Daily" | "Weekly" | "Monthly" | "Rarely" | "Never";
 
 export type DocumentType = "Bill" | "Contract" | "Other";
 
@@ -356,6 +376,9 @@ export interface UpsertContractRequest {
   terminationFee?: number | null;
   terminationTerms?: string | null;
   notes?: string | null;
+  subscriptionKind?: SubscriptionKind | null;
+  billingCycle?: BillingCycle | null;
+  usage?: UsageFrequency | null;
 }
 
 export interface CategoryExpense {
