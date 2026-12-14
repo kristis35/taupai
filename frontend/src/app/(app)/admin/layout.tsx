@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 
 import { RequireAuth } from "@/components/auth/route-guards";
 import { AdminNav } from "./admin-nav";
+import { MfaGate } from "./mfa-gate";
 
 export const metadata: Metadata = { title: "Administravimas" };
 
@@ -9,10 +10,12 @@ export const metadata: Metadata = { title: "Administravimas" };
 export default function AdminLayout({ children }: LayoutProps<"/admin">) {
   return (
     <RequireAuth role="Admin">
-      <div className="grid gap-6">
-        <AdminNav />
-        {children}
-      </div>
+      <MfaGate>
+        <div className="grid gap-6">
+          <AdminNav />
+          {children}
+        </div>
+      </MfaGate>
     </RequireAuth>
   );
 }

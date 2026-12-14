@@ -37,6 +37,7 @@ export function RegisterForm() {
         password,
         fullName: String(form.get("fullName")).trim(),
         householdName: householdName || undefined,
+        acceptTerms: form.get("acceptTerms") === "on",
       });
     } catch (e) {
       setError(errorMessage(e, "Nepavyko užsiregistruoti."));
@@ -84,6 +85,20 @@ export function RegisterForm() {
               minLength={PASSWORD_MIN_LENGTH}
               error={passwordError}
             />
+            <label className="flex items-start gap-2 text-sm">
+              <input type="checkbox" name="acceptTerms" required className="mt-0.5 size-4 accent-primary" />
+              <span>
+                Sutinku su{" "}
+                <Link href="/salygos" target="_blank" className="font-medium underline underline-offset-4">
+                  paslaugų sąlygomis
+                </Link>{" "}
+                ir susipažinau su{" "}
+                <Link href="/privatumo-politika" target="_blank" className="font-medium underline underline-offset-4">
+                  privatumo politika
+                </Link>
+                .
+              </span>
+            </label>
           </CardContent>
           <CardFooter className="mt-6 flex-col gap-4">
             <Button type="submit" className="w-full" disabled={pending}>

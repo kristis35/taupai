@@ -1,3 +1,5 @@
+using SaskaituAgentas.Api.Configuration;
+using Microsoft.AspNetCore.RateLimiting;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using SaskaituAgentas.Api.Auth;
@@ -36,6 +38,7 @@ public class DocumentsController(IDocumentService service) : ControllerBase
     /// Įkelia PDF, JPG arba PNG failą į privačią saugyklą. Tipas tikrinamas pagal failo turinį.
     /// </summary>
     [HttpPost]
+    [EnableRateLimiting(RateLimitPolicies.Uploads)]
     [Consumes("multipart/form-data")]
     [RequestSizeLimit(UploadRequestLimit)]
     [RequestFormLimits(MultipartBodyLengthLimit = UploadRequestLimit)]

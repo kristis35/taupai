@@ -1,3 +1,5 @@
+using SaskaituAgentas.Api.Configuration;
+using Microsoft.AspNetCore.RateLimiting;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using SaskaituAgentas.Api.Auth;
@@ -33,6 +35,7 @@ public class SwitchRequestsController(ISwitchRequestService service) : Controlle
     /// <summary>Pateikia užklausą: išsaugo patvirtintą suvestinę ir kiekvieną sutikimą atskiru įrašu.</summary>
     [HttpPost]
     [HouseholdAccess("householdId", RequireOwner = true)]
+    [EnableRateLimiting(RateLimitPolicies.Expensive)]
     [ProducesResponseType(StatusCodes.Status201Created)]
     [ProducesResponseType(StatusCodes.Status400BadRequest)]
     [ProducesResponseType(StatusCodes.Status403Forbidden)]

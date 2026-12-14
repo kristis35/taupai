@@ -9,6 +9,7 @@ namespace SaskaituAgentas.Api.Services;
 public class DocumentService(
     IDocumentRepository documents,
     IDocumentStorage storage,
+    IVirusScanner scanner,
     IOptions<DocumentSettings> settings,
     ILogger<DocumentService> logger) : IDocumentService
 {
@@ -46,6 +47,33 @@ public class DocumentService(
         if (request.ContractId is { } contractId && !await documents.ContractExistsAsync(householdId, contractId, ct))
             return ServiceResult<DocumentResponse>.Fail(ServiceError.NotFound, "Sutartis nerasta.");
 
+        // Turinio patikra (ar tikrai toks failas, be vykdomojo turinio) ir antivirusinis tikrinimas – prieš įrašant.
+        byte[] bytes;
+        await using (var all = file.OpenReadStream())
+        {
+            using var buffer = new MemoryStream((int)file.Length);
+            await all.CopyToAsync(buffer, ct);
+            bytes = buffer.ToArray();
+        }
+        if (ContentInspector.Inspect(bytes, contentType) is { } problem)
+        {
+            logger.LogWarning("Atmestas įkeliamas failas ({ContentType}, {Size} B): {Problem}", contentType, bytes.Length, problem);
+            return Fail(problem);
+        }
+
+        var scan = await scanner.ScanAsync(new MemoryStream(bytes, writable: false), ct);
+        switch (scan.Verdict)
+        {
+            case ScanVerdict.Infected:
+                logger.LogWarning("Antivirusinė programa atmetė failą: {Signature}, namų ūkis {HouseholdId}, vartotojas {UserId}",
+                    scan.Signature, householdId, uploadedByUserId);
+                return Fail("Faile aptikta kenkėjiška programa – jis neįkeltas.");
+            case ScanVerdict.Unavailable:
+                logger.LogError("Failo patikrinti nepavyko: {Error}", scan.Error);
+                return ServiceResult<DocumentResponse>.Fail(ServiceError.Unavailable,
+                    "Failo patikrinti šiuo metu nepavyko. Bandykite po kelių minučių.");
+        }
+
         var id = Guid.CreateVersion7();
         var document = new Document
         {
@@ -60,7 +88,7 @@ public class DocumentService(
             StorageKey = $"{householdId:N}/{id:N}",
         };
 
-        await using (var content = file.OpenReadStream())
+        await using (var content = new MemoryStream(bytes, writable: false))
             await storage.SaveAsync(document.StorageKey, content, ct);
 
         try

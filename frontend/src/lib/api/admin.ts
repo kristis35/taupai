@@ -30,6 +30,9 @@ export const adminApi = {
     ),
   setRole: (userId: string, role: UserRole) => api.put<AdminUser>(`/api/admin/users/${userId}/role`, { role }),
 
+  /** Išjungia vartotojo MFA (prarastas telefonas) ir baigia visas jo sesijas. */
+  resetMfa: (userId: string) => api.post<AdminUser>(`/api/admin/users/${userId}/mfa/reset`),
+
   dashboard: () => api.get<AdminDashboard>("/api/admin/dashboard"),
   households: (params: { search?: string; skip?: number; take?: number } = {}) =>
     api.get<AdminHouseholdList>(

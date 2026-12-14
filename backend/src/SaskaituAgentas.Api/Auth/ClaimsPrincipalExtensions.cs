@@ -13,6 +13,11 @@ public static class AppClaims
 
     /// <summary>Vaidmuo namų ūkyje (<see cref="Models.HouseholdRole"/>).</summary>
     public const string HouseholdRole = "household_role";
+
+    /// <summary>Autentifikacijos metodai (RFC 8176). <see cref="MfaMethod"/> – sesija patvirtinta antruoju veiksniu.</summary>
+    public const string AuthMethods = "amr";
+
+    public const string MfaMethod = "mfa";
 }
 
 /// <summary>Autorizacijos politikų pavadinimai.</summary>
@@ -39,4 +44,7 @@ public static class ClaimsPrincipalExtensions
         user.FindFirstValue(AppClaims.HouseholdRole) == nameof(HouseholdRole.Owner);
 
     public static bool IsAdmin(this ClaimsPrincipal user) => user.IsInRole(nameof(UserRole.Admin));
+
+    public static bool IsMfaAuthenticated(this ClaimsPrincipal user) =>
+        user.HasClaim(AppClaims.AuthMethods, AppClaims.MfaMethod);
 }

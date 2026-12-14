@@ -43,3 +43,21 @@ public static class HealthChecks
         return context.Response.WriteAsync(JsonSerializer.Serialize(payload, JsonSerializerOptions.Web));
     }
 }
+
+/// <summary>Konteinerio sveikatos patikra be papildomų įrankių: 0 – sveika, 1 – ne.</summary>
+public static class HealthCheckProbe
+{
+    public static async Task<int> RunAsync(string url)
+    {
+        try
+        {
+            using var http = new HttpClient { Timeout = TimeSpan.FromSeconds(5) };
+            using var response = await http.GetAsync(url);
+            return response.IsSuccessStatusCode ? 0 : 1;
+        }
+        catch
+        {
+            return 1;
+        }
+    }
+}

@@ -78,6 +78,22 @@ vietoje `:`. Šablonas – [`.env.example`](.env.example).
 | `Ai__JobLease` | Kiek laiko užduotis rezervuojama apdorojančiai API kopijai; nukritus – perimama kitos (numatytai `00:15:00`) |
 | `Ai__PollInterval` | Kas kiek laiko tikrinama užduočių eilė DB (numatytai `00:00:10`) |
 | `RateLimiting__AuthPermitsPerMinute` | `/api/auth/*` užklausų limitas vienam IP (numatytai 20/min) |
+| `RateLimiting__AuthStrictPermitsPerMinute` | Prisijungimas, MFA kodai, slaptažodžio atkūrimas (numatytai 10/min vienam IP) |
+| `RateLimiting__UploadsPer10Minutes` | Dokumentų įkėlimai vienam vartotojui (numatytai 30 / 10 min.) |
+| `RateLimiting__ExpensivePer10Minutes` | AI ištraukimas, palyginimai, keitimo užklausos vienam vartotojui (numatytai 30 / 10 min.) |
+| `RateLimiting__GlobalPermitsPerMinute` | Bendras limitas vienam vartotojui / IP (numatytai 300/min) |
+| `Mfa__RequiredForAdmins` | Ar `/api/admin/*` reikalauja MFA patvirtintos sesijos (numatytai `true`) |
+| `Mfa__Issuer`, `Mfa__ChallengeMinutes` | Pavadinimas autentifikavimo programėlėje; kiek galioja antrasis prisijungimo žingsnis (5 min.) |
+| `Lockout__MaxFailedAttempts`, `Lockout__LockoutMinutes` | Paskyros užrakinimas po nesėkmingų prisijungimų (10 kartų → 15 min.) |
+| `Antivirus__Mode` | `Disabled` arba `ClamAv`; ne Development aplinkoje `Disabled` neleidžia startuoti, nebent `Antivirus__AllowDisabledInProduction=true` |
+| `Antivirus__Host`, `Antivirus__Port`, `Antivirus__Timeout` | `clamd` adresas (numatytai `localhost:3310`, 60 s) |
+| `Documents__EncryptAtRest` | Šifruoti dokumentus saugykloje (numatytai `true`) |
+| `DataProtection__KeysPath` | Šifravimo raktų katalogas (MFA paslaptys, dokumentai). **Be jų duomenų neatkursite – įtraukti į kopijas** |
+| `Retention__*` | Duomenų saugojimo terminai, žr. [`docs/duomenu-saugojimas.md`](../docs/duomenu-saugojimas.md) |
+| `Database__MigrateOnStartup` | Pritaikyti migracijas paleidžiant (bet kurioje aplinkoje) |
+| `Logging__Format` | `json` – vienos eilutės JSON žurnalai (produkcijai) |
+| `ReverseProxy__Enabled`, `ReverseProxy__KnownNetworks` | Pasitikėti `X-Forwarded-*` antraštėmis iš nurodytų tinklų (už Caddy) |
+| `Metrics__Enabled` | Prometheus metrikos `/metrics` |
 
 Nustatymai validuojami paleidžiant – pvz. per trumpas `Jwt:SigningKey` neleidžia API startuoti.
 
@@ -87,7 +103,8 @@ Nustatymai validuojami paleidžiant – pvz. per trumpas `Jwt:SigningKey` neleid
 |--------|-----------|
 | `/health/live` | Liveness – procesas veikia (be priklausomybių) |
 | `/health/ready` | Readiness – pasiekiama DB |
-| `/health` | Visos patikros |
+| `/health` | Visos patikros (įskaitant ClamAV – nepasiekiamas rodomas kaip `Degraded`) |
+| `/metrics` | Prometheus metrikos (jei `Metrics__Enabled`; per Caddy neprieinama) |
 
 Atsakymas – JSON (`status`, `checks`); nesveikas – HTTP 503.
 
@@ -131,6 +148,47 @@ gauna `Admin` registruodamasis arba kitą kartą prisijungdamas. Kitus administr
 `PUT /api/admin/users/{id}/role`. Vaidmens pakeitimas įsigalioja nuo kito prieigos žetono (≤ 15 min.).
 Neturint reikiamo vaidmens grąžinamas 403.
 
+## Saugumas (REL-01, REL-02)
+
+- **Savininko patikra**: kiekvienas namų ūkio maršrutas tikrina, ar objektas priklauso vartotojo namų ūkiui
+  (`[HouseholdAccess]` + užklausos su `HouseholdId`); svetimas objektas → 404, ne 403 (neatskleidžiama, kad jis yra).
+  Kiekvienai užklausai sesijos vaidmuo, namų ūkis ir MFA būsena palyginami su DB (`SessionValidator`), todėl
+  atimtos teisės ar ištrinta paskyra galioja iš karto, nelaukiant žetono pabaigos.
+- **MFA (TOTP, RFC 6238)**: įjungiama nustatymuose (QR kodas + 10 vienkartinių atsarginių kodų). Administratoriui be
+  MFA `/api/admin/*` grąžina 403, o frontend'as rodo įjungimo langą. Prisijungus su įjungtu MFA `login` grąžina 202
+  `{ mfaRequired: true }` ir trumpalaikį `sa_mfa` slapuką; sesija išduodama tik po `mfa/verify`. Panaudotas kodas
+  antrą kartą nepriimamas. Paslaptys DB šifruojamos (ASP.NET Data Protection). Administratorius gali atstatyti kito
+  vartotojo MFA (`POST /api/admin/users/{id}/mfa/reset`, žurnaluojama).
+- **Užklausų limitai**: žr. `RateLimiting__*`; viršijus – 429 su `Retry-After`. Po 10 nesėkmingų prisijungimų paskyra
+  užrakinama 15 min.
+- **Failai**: tipas pagal turinį, dydžio limitas, PDF be JavaScript / automatinių veiksmų / įterptų failų, nešifruoti,
+  ribotas puslapių ir paveikslėlio matmenų skaičius (`ContentInspector`). Tada ClamAV (`INSTREAM`): rastas virusas →
+  400, skeneris nepasiekiamas → 503 (failas nesaugomas, *fail closed*). Saugykloje failai šifruojami.
+- **HTTP**: saugumo antraštės (CSP API atsakymams, `X-Frame-Options: DENY`, `Referrer-Policy`, HSTS per Caddy).
+
+## Privatumas (REL-03)
+
+- `GET /api/account/export` – visų vartotojo ir namų ūkio duomenų kopija JSON (BDAR 15 ir 20 str.); vidiniai
+  administratorių komentarai ir paslaugos mokesčiai neįtraukiami.
+- `DELETE /api/account` (`{ password }`) – `Owner` ištrina visą namų ūkį su dokumentais (jei vykdoma keitimo užklausa –
+  409, pirmiausia ją atšaukti), `Member` – tik save.
+- Registracijai būtinas sutikimas su sąlygomis (`acceptTerms`); įrašoma versija ir laikas. Pasikeitus
+  `LegalDocuments.Version`, vartotojas mato juostą ir patvirtina iš naujo (`POST /api/account/accept-terms`).
+- **Privatumo politika ir sąlygos – juodraščiai**, kuriuos turi peržiūrėti teisininkas
+  (`frontend/src/app/(legal)/`; laužtiniuose skliaustuose – trūkstami įmonės duomenys).
+- Saugojimo terminai ir automatinis valymas – [`docs/duomenu-saugojimas.md`](../docs/duomenu-saugojimas.md).
+
+## Testai
+
+```bash
+# Reikia PostgreSQL (kaip infrastructure/docker); kiekvienas testų rinkinys kuria laikiną DB
+dotnet test --project backend/tests/SaskaituAgentas.Api.Tests
+```
+
+Unit testai: taupymo skaičiavimas ir pasiūlymų tinkamumas, TOTP, failų patikra. Integraciniai (tikras API +
+PostgreSQL, netikras AI ir antivirusas): savininko patikra, MFA, užrakinimas, limitai, failai, privatumas ir pilnas
+kliento kelias. Kitą DB galima nurodyti `TEST_DATABASE`. E2E naršyklės testai – [`e2e/`](../e2e).
+
 ## Migracijos
 
 ```bash
@@ -149,9 +207,19 @@ dotnet ef database update -p src/SaskaituAgentas.Api
 | POST | `/api/auth/logout` | Atsijungimas, ištrina slapukus |
 | POST | `/api/auth/forgot-password` | Slaptažodžio atkūrimo nuoroda |
 | POST | `/api/auth/reset-password` | Naujas slaptažodis pagal nuorodos žetoną |
+| POST | `/api/auth/mfa/verify` | Antrasis prisijungimo žingsnis (`{ code }` – TOTP arba atsarginis kodas) |
+| GET | `/api/auth/mfa` | MFA būsena 🔒 |
+| POST | `/api/auth/mfa/setup` | Nauja MFA paslaptis ir QR nuoroda 🔒 |
+| POST | `/api/auth/mfa/enable` | Įjungti MFA (`{ code }`), grąžina atsarginius kodus 🔒 |
+| POST | `/api/auth/mfa/disable` | Išjungti MFA (`{ password, code }`) 🔒 |
+| POST | `/api/auth/mfa/recovery-codes` | Nauji atsarginiai kodai (`{ code }`) 🔒 |
 | GET | `/api/auth/me` | Prisijungęs vartotojas 🔒 |
 | PUT | `/api/auth/me` | Profilio keitimas (vardas, el. paštas) 🔒 |
 | POST | `/api/auth/change-password` | Slaptažodžio keitimas 🔒 |
+| GET | `/api/legal` | Galiojanti sąlygų / privatumo politikos versija |
+| GET | `/api/account/export` | Visų duomenų kopija (JSON) 🔒 |
+| DELETE | `/api/account` | Paskyros ištrynimas (`{ password }`) 🔒 |
+| POST | `/api/account/accept-terms` | Sutikimas su naujausia sąlygų versija 🔒 |
 | GET | `/api/households/me` | Savo namų ūkis 🔒 |
 | GET/PUT/DELETE | `/api/households/{id}` | Namų ūkis ir jo nustatymai (PUT, DELETE – tik `Owner`) 🔒 |
 | GET | `/api/households/{id}/members` | Namų ūkio nariai 🔒 |
@@ -173,6 +241,7 @@ dotnet ef database update -p src/SaskaituAgentas.Api
 | GET | `/api/households/{id}/extractions` | Namų ūkio dokumentų apdorojimo užduotys ir laukiantys patikros 🔒 |
 | GET | `/api/admin/users?search=&skip=&take=` | Vartotojų sąrašas 🔒 `Admin` |
 | PUT | `/api/admin/users/{id}/role` | Vartotojo vaidmuo (`Customer` / `Admin`) 🔒 `Admin` |
+| POST | `/api/admin/users/{id}/mfa/reset` | Atstatyti vartotojo MFA (praradus telefoną) 🔒 `Admin` |
 | GET | `/api/admin/households/{id}/documents` | Bet kurio namų ūkio dokumentai 🔒 `Admin` |
 | GET | `/api/admin/documents/{documentId}/content?download=` | Bet kurio dokumento turinys (prieiga žurnaluojama) 🔒 `Admin` |
 

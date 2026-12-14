@@ -12,10 +12,12 @@ public record AdminUserResponse(
     string HouseholdName,
     HouseholdRole HouseholdRole,
     DateTimeOffset? LastLoginAt,
-    DateTimeOffset CreatedAt)
+    DateTimeOffset CreatedAt,
+    bool MfaEnabled)
 {
     public static AdminUserResponse From(User u) => new(
-        u.Id, u.Email, u.FullName, u.Role, u.HouseholdId, u.Household?.Name ?? "", u.HouseholdRole, u.LastLoginAt, u.CreatedAt);
+        u.Id, u.Email, u.FullName, u.Role, u.HouseholdId, u.Household?.Name ?? "", u.HouseholdRole, u.LastLoginAt, u.CreatedAt,
+        u.MfaEnabled);
 }
 
 public record AdminUserListResponse(IReadOnlyList<AdminUserResponse> Items, int Total);

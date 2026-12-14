@@ -14,6 +14,38 @@ export interface User {
   householdId: string;
   householdRole: HouseholdRole;
   createdAt: string;
+  /** Paskyroje įjungta dviejų veiksnių autentifikacija. */
+  mfaEnabled: boolean;
+  /** Ši sesija patvirtinta antruoju veiksniu. */
+  mfaAuthenticated: boolean;
+  /** Administratorius be MFA patvirtintos sesijos – administravimas neleidžiamas, kol nepatvirtins. */
+  mfaRequired: boolean;
+  termsVersion: string | null;
+  /** Sutikta su dabartine sąlygų ir privatumo politikos versija. */
+  termsAccepted: boolean;
+}
+
+/** Prisijungimas, kai po slaptažodžio reikia MFA kodo (HTTP 202). */
+export interface MfaChallenge {
+  mfaRequired: true;
+  expiresAt: string;
+}
+
+export interface MfaStatus {
+  enabled: boolean;
+  enabledAt: string | null;
+  recoveryCodesLeft: number;
+  requiredForRole: boolean;
+}
+
+export interface MfaSetup {
+  secret: string;
+  otpauthUri: string;
+}
+
+export interface MfaRecoveryCodes {
+  recoveryCodes: string[];
+  session: SessionResponse | null;
 }
 
 /** Atsakymas po login/register/refresh. Žetonai – tik HttpOnly slapukuose, ne čia. */
@@ -28,6 +60,8 @@ export interface RegisterRequest {
   password: string;
   fullName: string;
   householdName?: string;
+  /** Sutinku su paslaugų sąlygomis ir privatumo politika (privaloma). */
+  acceptTerms: boolean;
 }
 
 export interface LoginRequest {
@@ -86,6 +120,7 @@ export interface AdminUser {
   householdRole: HouseholdRole;
   lastLoginAt: string | null;
   createdAt: string;
+  mfaEnabled: boolean;
 }
 
 export interface AdminUserList {

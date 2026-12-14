@@ -14,4 +14,7 @@ public class DocumentSettings
 
     /// <summary>Didžiausias įkeliamo failo dydis baitais (numatytai 10 MB).</summary>
     [Range(1, 100 * 1024 * 1024)] public long MaxFileSizeBytes { get; set; } = 10 * 1024 * 1024;
+
+    /// <summary>Šifruoti failus saugykloje (<see cref="EncryptedDocumentStorage"/>). Numatytai įjungta.</summary>
+    public bool EncryptAtRest { get; set; } = true;
 }

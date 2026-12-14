@@ -10,11 +10,14 @@ interface AuthContextValue {
   status: AuthStatus;
   user: User | null;
   isAdmin: boolean;
-  /** true, jei sesija baigta paspaudus „Atsijungti“ (o ne pasibaigus žetonui). */
-  loggedOutByUser: boolean;
-  login(request: LoginRequest): Promise<User>;
+  /** Kur nukreipti, jei sesija baigta paspaudus „Atsijungti“ (null – sesija pasibaigė pati). */
+  afterLogoutPath: string | null;
+  /** Grąžina vartotoją arba „mfa“, jei reikia antrojo žingsnio ({@link AuthContextValue.verifyMfa}). */
+  login(request: LoginRequest): Promise<User | "mfa">;
+  verifyMfa(code: string): Promise<User>;
   register(request: RegisterRequest): Promise<User>;
-  logout(): Promise<void>;
+  /** Atsijungia; apsaugoti puslapiai po to nukreipia į `redirectTo` (numatyta /login). */
+  logout(redirectTo?: string): Promise<void>;
   /** Atnaujina vartotojo duomenis kontekste (pvz. pakeitus profilį). */
   setUser(user: User): void;
 }
@@ -28,11 +31,11 @@ const AuthContext = createContext<AuthContextValue | null>(null);
 export function AuthProvider({ children }: { children: React.ReactNode }) {
   const [user, setUserState] = useState<User | null>(null);
   const [status, setStatus] = useState<AuthStatus>("loading");
-  const [loggedOutByUser, setLoggedOutByUser] = useState(false);
+  const [afterLogoutPath, setAfterLogoutPath] = useState<string | null>(null);
 
   const signedIn = useCallback((u: User) => {
     setUserState(u);
-    setLoggedOutByUser(false);
+    setAfterLogoutPath(null);
     setStatus("authenticated");
     return u;
   }, []);
@@ -65,11 +68,16 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       status,
       user,
       isAdmin: user?.role === "Admin",
-      loggedOutByUser,
-      login: async (request) => signedIn(await authApi.login(request)),
+      afterLogoutPath,
+      login: async (request) => {
+        const result = await authApi.login(request);
+        // User taip pat turi lauką mfaRequired, todėl skiriame pagal el. paštą.
+        return "email" in result ? signedIn(result) : "mfa";
+      },
+      verifyMfa: async (code) => signedIn(await authApi.verifyMfa(code)),
       register: async (request) => signedIn(await authApi.register(request)),
-      logout: async () => {
-        setLoggedOutByUser(true);
+      logout: async (redirectTo = "/login") => {
+        setAfterLogoutPath(redirectTo);
         await authApi.logout();
         signedOut();
       },
@@ -77,7 +85,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         signedIn(u);
       },
     }),
-    [status, user, loggedOutByUser, signedIn, signedOut],
+    [status, user, afterLogoutPath, signedIn, signedOut],
   );
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;

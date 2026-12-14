@@ -1,3 +1,5 @@
+using SaskaituAgentas.Api.Configuration;
+using Microsoft.AspNetCore.RateLimiting;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using SaskaituAgentas.Api.Auth;
@@ -43,6 +45,7 @@ public class DocumentExtractionsController(IDocumentExtractionService service) :
     /// </summary>
     [HttpPost(Route)]
     [HouseholdAccess("householdId")]
+    [EnableRateLimiting(RateLimitPolicies.Expensive)]
     [ProducesResponseType(StatusCodes.Status202Accepted)]
     [ProducesResponseType(StatusCodes.Status400BadRequest)]
     [ProducesResponseType(StatusCodes.Status404NotFound)]

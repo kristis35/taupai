@@ -1,3 +1,5 @@
+import Link from "next/link";
+
 import { HomeActions } from "./home-actions";
 
 export default function Home() {
@@ -8,6 +10,14 @@ export default function Home() {
         Asmeninis agentas, kuris nuolat mažina jūsų namų ūkio sąskaitas.
       </p>
       <HomeActions />
+      <nav className="mt-8 flex gap-4 text-xs text-muted-foreground">
+        <Link href="/privatumo-politika" className="hover:text-foreground">
+          Privatumo politika
+        </Link>
+        <Link href="/salygos" className="hover:text-foreground">
+          Paslaugų sąlygos
+        </Link>
+      </nav>
     </main>
   );
 }
