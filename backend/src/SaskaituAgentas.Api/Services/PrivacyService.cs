@@ -17,8 +17,9 @@ public interface IPrivacyService
     Task<ServiceResult<JsonObject>> ExportAsync(Guid userId, CancellationToken ct = default);
 
     /// <summary>
-    /// Ištrina paskyrą (BDAR 17 str.). Savininkui ištrinamas visas namų ūkis: nariai, sutartys, dokumentai ir jų failai,
-    /// palyginimai, užklausos ir sutikimai. Neleidžiama, kol vykdoma keitimo užklausa.
+    /// Ištrina paskyrą (BDAR 17 str.). Jei namų ūkyje nebelieka kitų narių – ištrinamas visas namų ūkis: sutartys,
+    /// dokumentai ir jų failai, palyginimai, užklausos ir sutikimai. Neleidžiama, kol vykdoma keitimo užklausa.
+    /// Vienintelis savininkas, kai yra kitų narių, pirma turi perduoti savininko teises.
     /// </summary>
     Task<ServiceResult<bool>> DeleteAccountAsync(Guid userId, DeleteAccountRequest request, CancellationToken ct = default);
 
@@ -114,7 +115,13 @@ public class PrivacyService(
             return ServiceResult<bool>.Fail(ServiceError.Validation, "Neteisingas slaptažodis.");
 
         var householdId = user.HouseholdId;
-        var wholeHousehold = user.HouseholdRole == HouseholdRole.Owner;
+        // Visas namų ūkis ištrinamas tik tada, kai jame nebelieka kitų narių (NEXT-02: šeimos narių paskyros išlieka).
+        var others = await db.Users.Where(u => u.HouseholdId == householdId && u.Id != userId).Select(u => u.HouseholdRole).ToListAsync(ct);
+        var wholeHousehold = others.Count == 0;
+        if (!wholeHousehold && user.HouseholdRole == HouseholdRole.Owner && !others.Contains(HouseholdRole.Owner))
+            return ServiceResult<bool>.Fail(ServiceError.Conflict,
+                "Esate vienintelis namų ūkio savininkas, o jame yra kitų narių. Pirma suteikite savininko teises kitam nariui "
+                + "arba pašalinkite narius, tada ištrinkite paskyrą.");
         if (wholeHousehold)
         {
             var statuses = await db.SwitchRequests.Where(r => r.HouseholdId == householdId).Select(r => r.Status).ToListAsync(ct);

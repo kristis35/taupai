@@ -61,6 +61,26 @@ public class ServicePlan
     public int? DownloadMbps { get; set; }
     public InternetTechnology? InternetTechnology { get; set; }
 
+    // --- TV ir prenumeratos (NEXT-03) ---
+    public SubscriptionKind? SubscriptionKind { get; set; }
+
+    /// <summary>Kiek asmenų gali naudotis (šeimos / duo planai). Null – vienas.</summary>
+    public int? MaxUsers { get; set; }
+
+    /// <summary>Atsiskaitymo periodas. Kainos versijų <c>MonthlyFee</c> – visada mėnesio ekvivalentas.</summary>
+    public BillingCycle BillingCycle { get; set; } = BillingCycle.Monthly;
+
+    // --- Automatinis kainų gavimas (NEXT-04) ---
+
+    /// <summary>Plano identifikatorius kainų šaltinyje (tiekėjo kainoraščio sraute) – pagal jį susiejamos kainos.</summary>
+    public string? ExternalId { get; set; }
+
+    /// <summary>
+    /// Biržos kainos elektros planams: kWh kaina = mėnesio vidutinė biržos kaina (€/kWh) × (1 + PVM) + šis priedas
+    /// (tiekėjo marža ir persiuntimas su PVM, €/kWh). Null – automatiškai neskaičiuojama.
+    /// </summary>
+    public decimal? ExchangeAddOnPerKwh { get; set; }
+
     public string? Notes { get; set; }
 
     public DateTimeOffset CreatedAt { get; set; }
