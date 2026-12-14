@@ -7,5 +7,5 @@ namespace SaskaituAgentas.Api.Legal;
 /// </summary>
 public static class LegalDocuments
 {
-    public const string Version = "2026-12-draft-1";
+    public const string Version = "2026-12-draft-2";
 }

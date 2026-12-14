@@ -14,6 +14,9 @@ public enum PaymentProviderKind
 
     /// <summary>Paysera Checkout (bankų nuorodos, kortelės).</summary>
     Paysera,
+
+    /// <summary>Mokėjimų internetu nėra: klientai moka pavedimu, administratorius pažymi apmokėjimą.</summary>
+    None,
 }
 
 public class PaymentSettings
@@ -106,6 +109,18 @@ public class TestPaymentProvider(IOptions<Configuration.AppSettings> app) : IPay
 
     public string CreateCheckoutUrl(CheckoutRequest request) =>
         app.Value.Link($"billing/test-checkout?payment={request.PaymentId}");
+
+    public PaymentNotification? ParseNotification(IReadOnlyDictionary<string, string> parameters) => null;
+}
+
+/// <summary>Kai mokėjimai internetu neįjungti (Payments:Provider=None).</summary>
+public class NoPaymentProvider : IPaymentProvider
+{
+    public PaymentProviderKind Kind => PaymentProviderKind.None;
+    public string Name => "Pavedimas";
+
+    public string CreateCheckoutUrl(CheckoutRequest request) =>
+        throw new InvalidOperationException("Mokėjimai internetu neįjungti.");
 
     public PaymentNotification? ParseNotification(IReadOnlyDictionary<string, string> parameters) => null;
 }

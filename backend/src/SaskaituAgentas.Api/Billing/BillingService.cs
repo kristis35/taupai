@@ -300,10 +300,10 @@ public class BillingService(
         }
         s.PaymentTermDays = r.PaymentTermDays;
         s.VatRatePercent = r.VatRatePercent;
-        s.SellerName = r.SellerName.Trim();
-        s.SellerCompanyCode = r.SellerCompanyCode.Trim();
+        s.SellerName = (r.SellerName ?? "").Trim();
+        s.SellerCompanyCode = (r.SellerCompanyCode ?? "").Trim();
         s.SellerVatCode = Clean(r.SellerVatCode);
-        s.SellerAddress = r.SellerAddress.Trim();
+        s.SellerAddress = (r.SellerAddress ?? "").Trim();
         s.SellerBankAccount = Clean(r.SellerBankAccount);
         s.SellerEmail = Clean(r.SellerEmail);
         await db.SaveChangesAsync(ct);
@@ -351,7 +351,7 @@ public class BillingService(
         else if (r.Status != SwitchRequestStatus.Completed) reason = "Keitimas dar neužbaigtas.";
         else if (annual is null) reason = "Pirmiausia užfiksuokite faktinį sutaupymą (Rezultatas).";
         else if (annual <= 0) reason = "Faktinio sutaupymo nėra – mokestis neimamas.";
-        else if (fee < settings.MinimumFee) reason = $"Mokestis mažesnis nei minimalus ({settings.MinimumFee:0.00} €) – neimamas.";
+        else if (fee < settings.MinimumFee) reason = $"Mokestis mažesnis nei minimalus ({LtFormat.Eur(settings.MinimumFee)}) – neimamas.";
         else if (!settings.SellerDetailsComplete) reason = "Užpildykite pardavėjo rekvizitus mokėjimų nustatymuose.";
         else if (r.HouseholdId == Guid.Empty || !await db.Households.AnyAsync(h => h.Id == r.HouseholdId, ct)) reason = "Namų ūkis nebeegzistuoja.";
 
@@ -367,7 +367,7 @@ public class BillingService(
         if (!preview.CanIssue) return ServiceResult<InvoiceResponse>.Fail(ServiceError.Conflict, preview.Reason!);
 
         var description = $"Paslaugos mokestis: {settings.SavingsSharePercent:0.##} % nuo patikrinto pirmųjų metų sutaupymo "
-            + $"({preview.VerifiedAnnualSavings:0.00} €). Keitimas: {request.CurrentProviderName} → {request.NewProviderName} {request.NewPlanName}.";
+            + $"({LtFormat.Eur(preview.VerifiedAnnualSavings ?? 0)}). Keitimas: {request.CurrentProviderName} → {request.NewProviderName} {request.NewPlanName}.";
         var result = await IssueAsync(request.HouseholdId, InvoiceKind.SavingsShare, description, "paslauga", preview.Fee!.Value,
             adminUserId, i => i.SwitchRequestId = request.Id, ct);
         if (!result.IsSuccess) return result;
@@ -458,7 +458,7 @@ public class BillingService(
             {
                 invoice.ReminderSentAt = clock.GetUtcNow();
                 await SendSafeAsync(invoice.BuyerEmail, $"Priminimas: neapmokėta sąskaita {invoice.Number}",
-                    $"Sveiki,\n\nsąskaitos {invoice.Number} ({invoice.Total:0.00} €) apmokėjimo terminas buvo {invoice.DueDate:yyyy-MM-dd}.\n"
+                    $"Sveiki,\n\nsąskaitos {invoice.Number} ({LtFormat.Eur(invoice.Total)}) apmokėjimo terminas buvo {invoice.DueDate:yyyy-MM-dd}.\n"
                     + $"Apmokėti: {app.Value.Link($"billing/invoices/{invoice.Id}")}\n\nJei jau sumokėjote – ačiū, šį laišką galite ignoruoti.", ct);
                 reminders++;
             }
@@ -559,7 +559,7 @@ public class BillingService(
 
         logger.LogInformation("Išrašyta sąskaita {Number} ({Kind}, {Total} €) namų ūkiui {HouseholdId}", invoice.Number, kind, total, householdId);
         await SendSafeAsync(invoice.BuyerEmail, $"Sąskaita {invoice.Number}",
-            $"Sveiki,\n\nišrašyta sąskaita {invoice.Number} – {invoice.Total:0.00} €, apmokėti iki {invoice.DueDate:yyyy-MM-dd}.\n"
+            $"Sveiki,\n\nišrašyta sąskaita {invoice.Number} – {LtFormat.Eur(invoice.Total)}, apmokėti iki {invoice.DueDate:yyyy-MM-dd}.\n"
             + $"{description}\n\nPeržiūrėti ir apmokėti: {app.Value.Link($"billing/invoices/{invoice.Id}")}", ct);
         return ServiceResult<InvoiceResponse>.Ok(ToResponse(invoice));
     }

@@ -1,3 +1,4 @@
+using SaskaituAgentas.Api.Configuration;
 using SaskaituAgentas.Api.Models;
 
 namespace SaskaituAgentas.Api.Subscriptions;
@@ -83,7 +84,7 @@ public static class SubscriptionAnalyzer
                 never ? InsightType.Unused : InsightType.RarelyUsed,
                 never ? $"{Name(c)} – nenaudojate" : $"{Name(c)} – naudojate retai",
                 never
-                    ? $"Pažymėjote, kad šios paslaugos nenaudojate. Atsisakę sutaupytumėte {Cost(c):0.00} € per mėnesį."
+                    ? $"Pažymėjote, kad šios paslaugos nenaudojate. Atsisakę sutaupytumėte {LtFormat.Eur(Cost(c))} per mėnesį."
                     : "Naudojate kelis kartus per metus. Dažnai pigiau atsisakyti ir užsisakyti vienam mėnesiui tik tada, kai reikia.",
                 [c.Id], Cost(c), null, null, null, null));
         }
@@ -102,7 +103,7 @@ public static class SubscriptionAnalyzer
                 InsightType.Overlap,
                 $"{KindName(group.Key)}: {group.Count()} paslaugos",
                 $"Turite kelias panašias paslaugas ({string.Join(", ", group.Select(Name))}). Palikę tik {Name(keep)} sutaupytumėte "
-                + $"{others.Sum(Cost):0.00} € per mėnesį. Daug kas jas keičia pakaitomis – vieną mėnesį vieną, kitą – kitą.",
+                + $"{LtFormat.Eur(others.Sum(Cost))} per mėnesį. Daug kas jas keičia pakaitomis – vieną mėnesį vieną, kitą – kitą.",
                 others.Select(o => o.Id).ToList(), others.Sum(Cost), null, null, null, null));
         }
 
@@ -118,8 +119,8 @@ public static class SubscriptionAnalyzer
             insights.Add(new SubscriptionInsight(
                 InsightType.FamilyPlan,
                 $"{group.First().ProviderName}: šeimos planas pigesnis",
-                $"Mokate už {group.Count()} atskirus planus ({current:0.00} € per mėn.). Planas „{family.Plan.Name}“ "
-                + $"({family.Plan.MaxUsers} asm.) kainuoja {family.MonthlyPrice:0.00} € per mėn.",
+                $"Mokate už {group.Count()} atskirus planus ({LtFormat.Eur(current)} per mėn.). Planas „{family.Plan.Name}“ "
+                + $"({family.Plan.MaxUsers} asm.) kainuoja {LtFormat.Eur(family.MonthlyPrice)} per mėn.",
                 group.Select(c => c.Id).ToList(), current - family.MonthlyPrice,
                 family.Plan.Id, family.Plan.Name, family.Plan.Provider?.Name, family.Plan.SourceUrl));
         }
@@ -145,8 +146,8 @@ public static class SubscriptionAnalyzer
                     insights.Add(new SubscriptionInsight(
                         InsightType.AnnualBilling,
                         $"{Name(c)}: metinis mokėjimas pigesnis",
-                        $"Mokant už metus „{annual.Plan.Name}“ kainuoja {annual.MonthlyPrice * 12:0.00} € per metus "
-                        + $"({annual.MonthlyPrice:0.00} € per mėn.), o dabar mokate {cost:0.00} € per mėn. Verta, jei paslauga naudojate nuolat.",
+                        $"Mokant už metus „{annual.Plan.Name}“ kainuoja {LtFormat.Eur(annual.MonthlyPrice * 12)} per metus "
+                        + $"({LtFormat.Eur(annual.MonthlyPrice)} per mėn.), o dabar mokate {LtFormat.Eur(cost)} per mėn. Verta, jei paslauga naudojatės nuolat.",
                         [c.Id], cost - annual.MonthlyPrice, annual.Plan.Id, annual.Plan.Name, annual.Plan.Provider?.Name, annual.Plan.SourceUrl));
             }
 
@@ -161,7 +162,7 @@ public static class SubscriptionAnalyzer
                     insights.Add(new SubscriptionInsight(
                         InsightType.CheaperPlan,
                         $"{Name(c)}: pigesnis planas",
-                        $"„{cheaper.Plan.Name}“ kainuoja {cheaper.MonthlyPrice:0.00} € per mėn. "
+                        $"„{cheaper.Plan.Name}“ kainuoja {LtFormat.Eur(cheaper.MonthlyPrice)} per mėn. "
                         + (cheaper.Plan.Description is { Length: > 0 } d ? $"({d}) " : "")
                         + "Patikrinkite, ar jo galimybių (kokybės, reklamų, įrenginių skaičiaus) jums pakanka.",
                         [c.Id], cost - cheaper.MonthlyPrice, cheaper.Plan.Id, cheaper.Plan.Name, cheaper.Plan.Provider?.Name, cheaper.Plan.SourceUrl));
@@ -180,7 +181,7 @@ public static class SubscriptionAnalyzer
                 InsightType.TvBundle,
                 $"TV pigiau pas {bundle.Plan.Provider?.Name}",
                 $"Jūsų internetas – iš {bundle.Plan.Provider?.Name}, o TV – iš {tv.ProviderName}. Jų TV planas „{bundle.Plan.Name}“ "
-                + $"kainuoja {bundle.MonthlyPrice:0.00} € per mėn. Palyginkite kanalų sąrašus.",
+                + $"kainuoja {LtFormat.Eur(bundle.MonthlyPrice)} per mėn. Palyginkite kanalų sąrašus.",
                 [tv.Id], Cost(tv) - bundle.MonthlyPrice, bundle.Plan.Id, bundle.Plan.Name, bundle.Plan.Provider?.Name, bundle.Plan.SourceUrl));
         }
 

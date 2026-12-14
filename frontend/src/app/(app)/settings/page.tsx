@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 
+import { HouseholdMembersCard } from "./household-members-card";
 import { HouseholdSettingsForm } from "./household-settings-form";
 import { MfaCard } from "./mfa-card";
 import { PasswordForm } from "./password-form";
@@ -19,6 +20,7 @@ export default function SettingsPage() {
       <PasswordForm />
       <MfaCard />
       <HouseholdSettingsForm />
+      <HouseholdMembersCard />
       <PrivacyCard />
     </div>
   );

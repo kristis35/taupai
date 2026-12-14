@@ -108,16 +108,18 @@ builder.Services.AddScoped<IHouseholdMembersService, HouseholdMembersService>();
 // NEXT-01: mokėjimai (Paysera), sąskaitos, prenumerata
 builder.Services.AddOptions<PaymentSettings>().BindConfiguration(PaymentSettings.Section)
     .Validate(s => s.Provider != PaymentProviderKind.Test || s.AllowTestProviderInProduction || !builder.Environment.IsProduction(),
-        "Produkcijoje bandomasis mokėjimų tiekėjas neleidžiamas: Payments:Provider=Paysera.")
+        "Produkcijoje bandomasis mokėjimų tiekėjas neleidžiamas: Payments:Provider=Paysera arba None.")
     .Validate(s => s.Provider != PaymentProviderKind.Paysera || (s.Paysera.ProjectId > 0 && !string.IsNullOrEmpty(s.Paysera.Password)),
         "Paysera: nurodykite Payments:Paysera:ProjectId ir Payments:Paysera:Password.")
     .ValidateOnStart();
 builder.Services.AddSingleton<TestPaymentProvider>();
 builder.Services.AddSingleton<PayseraPaymentProvider>();
-builder.Services.AddSingleton<IPaymentProvider>(sp =>
-    sp.GetRequiredService<IOptions<PaymentSettings>>().Value.Provider == PaymentProviderKind.Paysera
-        ? sp.GetRequiredService<PayseraPaymentProvider>()
-        : sp.GetRequiredService<TestPaymentProvider>());
+builder.Services.AddSingleton<IPaymentProvider>(sp => sp.GetRequiredService<IOptions<PaymentSettings>>().Value.Provider switch
+{
+    PaymentProviderKind.Paysera => sp.GetRequiredService<PayseraPaymentProvider>(),
+    PaymentProviderKind.None => new NoPaymentProvider(),
+    _ => sp.GetRequiredService<TestPaymentProvider>(),
+});
 builder.Services.AddScoped<IBillingService, BillingService>();
 builder.Services.AddHostedService<BillingWorker>();
 

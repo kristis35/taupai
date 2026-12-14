@@ -50,6 +50,21 @@ export const ENUM_LABELS: Record<string, string> = {
   fixed_wireless: "Fiksuotas belaidis",
   satellite: "Palydovinis",
   other: "Kita",
+  iptv: "Interaktyvi TV (IPTV)",
+  terrestrial: "Antžeminė",
+  streaming: "Tik internetu",
+  video_streaming: "Filmai ir serialai",
+  music: "Muzika",
+  tv_package: "Televizija",
+  sports: "Sportas",
+  gaming: "Žaidimai",
+  cloud: "Debesų saugykla",
+  news: "Naujienos ir knygos",
+  software: "Programos",
+  fitness: "Sportas ir sveikata",
+  monthly: "Kas mėnesį",
+  quarterly: "Kas ketvirtį",
+  annual: "Kartą per metus",
 };
 
 const COMMON: FieldSection[] = [
@@ -193,6 +208,56 @@ const CATEGORY_SECTIONS: Partial<Record<ContractCategory, FieldSection[]>> = {
         usage("dataUsedGb", "Išnaudota duomenų", "number", "gb"),
         usage("extraCharges", "Papildomi mokesčiai", "number", "eur"),
       ],
+    },
+  ],
+  Tv: [
+    {
+      title: "Paketas",
+      fields: [
+        plan("technology", "Kaip transliuojama", "enum", undefined, [
+          "iptv",
+          "cable",
+          "satellite",
+          "terrestrial",
+          "streaming",
+          "other",
+        ]),
+        plan("channelCount", "Kanalų", "integer"),
+        plan("includedServices", "Įskaičiuotos platformos", "text"),
+        plan("equipmentMonthlyFee", "Priedėlio nuoma", "number", "eur"),
+        plan("bundledWithInternet", "Kartu su internetu", "bool"),
+      ],
+    },
+    {
+      title: "Naudojimas",
+      fields: [usage("extraCharges", "Papildomi mokesčiai", "number", "eur")],
+    },
+  ],
+  Subscription: [
+    {
+      title: "Prenumerata",
+      fields: [
+        plan("serviceKind", "Rūšis", "enum", undefined, [
+          "video_streaming",
+          "music",
+          "tv_package",
+          "sports",
+          "gaming",
+          "cloud",
+          "news",
+          "software",
+          "fitness",
+          "other",
+        ]),
+        plan("billingCycle", "Mokėjimo dažnumas", "enum", undefined, ["monthly", "quarterly", "annual"]),
+        plan("chargedAmount", "Nuskaitoma suma", "number", "eur"),
+        plan("userCount", "Vartotojų", "integer"),
+        plan("nextRenewalDate", "Kitas atnaujinimas", "date"),
+      ],
+    },
+    {
+      title: "Laikotarpis",
+      fields: [usage("trialEndDate", "Bandomasis laikotarpis iki", "date")],
     },
   ],
 };

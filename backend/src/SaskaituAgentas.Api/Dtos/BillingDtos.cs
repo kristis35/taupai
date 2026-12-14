@@ -139,10 +139,10 @@ public record UpdateBillingSettingsRequest(
     [Required, RegularExpression("^[A-Z0-9]{1,10}$", ErrorMessage = "Serija – iki 10 didžiųjų raidžių ar skaitmenų.")] string InvoiceSeries,
     [Range(0, 120)] int PaymentTermDays,
     [Range(0, 100)] decimal VatRatePercent,
-    [Required, StringLength(200)] string SellerName,
-    [Required, StringLength(50)] string SellerCompanyCode,
+    [StringLength(200)] string? SellerName,
+    [StringLength(50)] string? SellerCompanyCode,
     [StringLength(50)] string? SellerVatCode,
-    [Required, StringLength(300)] string SellerAddress,
+    [StringLength(300)] string? SellerAddress,
     [StringLength(50)] string? SellerBankAccount,
     [EmailAddress, StringLength(320)] string? SellerEmail);
 

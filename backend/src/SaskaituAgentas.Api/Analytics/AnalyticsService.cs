@@ -308,17 +308,17 @@ public class AnalyticsService(
         var sb = new StringBuilder();
         sb.AppendLine("Sveiki,").AppendLine();
         sb.AppendLine($"{d.Month:yyyy-MM} namų ūkio „{d.HouseholdName}“ suvestinė:");
-        sb.AppendLine($"• Mėnesio išlaidos sutartims: {d.MonthlySpend:0.00} €" +
-                      (d.PreviousMonthlySpend is { } prev ? $" (prieš mėnesį {prev:0.00} €)" : ""));
-        sb.AppendLine($"• Sutaupyta šį mėnesį: {d.Savings.Total:0.00} €, iš viso: {d.SavingsToDate:0.00} €");
+        sb.AppendLine($"• Mėnesio išlaidos sutartims: {LtFormat.Eur(d.MonthlySpend)}" +
+                      (d.PreviousMonthlySpend is { } prev ? $" (prieš mėnesį {LtFormat.Eur(prev)})" : ""));
+        sb.AppendLine($"• Sutaupyta šį mėnesį: {LtFormat.Eur(d.Savings.Total)}, iš viso: {LtFormat.Eur(d.SavingsToDate)}");
         if (d.UpcomingRenewals.Count > 0)
             sb.AppendLine($"• Baigiasi sutartys ({d.UpcomingRenewals.Count}): " + string.Join(", ", d.UpcomingRenewals.Select(r => $"{r.Name} {r.Date:yyyy-MM-dd}")));
         if (d.DiscountsEnding.Count > 0)
             sb.AppendLine($"• Baigiasi nuolaidos ({d.DiscountsEnding.Count}): " + string.Join(", ", d.DiscountsEnding.Select(r => $"{r.Name} {r.Date:yyyy-MM-dd}")));
         if (d.Opportunities.Count > 0)
-            sb.AppendLine($"• Galimas sutaupymas keičiant teikėją: iki {d.Opportunities.Sum(o => o.Savings):0.00} € per metus");
+            sb.AppendLine($"• Galimas sutaupymas keičiant teikėją: iki {LtFormat.Eur(d.Opportunities.Sum(o => o.Savings))} per metus");
         if (d.SubscriptionPotentialMonthly > 0)
-            sb.AppendLine($"• Prenumeratos: galite sutaupyti apie {d.SubscriptionPotentialMonthly:0.00} € per mėnesį");
+            sb.AppendLine($"• Prenumeratos: galite sutaupyti apie {LtFormat.Eur(d.SubscriptionPotentialMonthly)} per mėnesį");
         sb.AppendLine().AppendLine($"Visa ataskaita: {app.Value.Link($"reports/{d.Month:yyyy-MM}")}");
         return sb.ToString();
     }
