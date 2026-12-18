@@ -1,13 +1,13 @@
 # Produkcinis frontend atvaizdas (Next.js standalone). Kūrimas iš repozitorijos šaknies:
 #   docker build -f frontend/Dockerfile -t saskaitu-agentas-web .
 # NEXT_PUBLIC_API_URL įrašomas kūrimo metu. Tuščias – API tame pačiame domene (/api/*, maršrutizuoja Caddy).
-FROM node:22-alpine AS deps
+FROM node:25-alpine AS deps
 WORKDIR /repo
 COPY package.json package-lock.json ./
 COPY frontend/package.json frontend/
 RUN npm ci --workspace frontend --include-workspace-root=false
 
-FROM node:22-alpine AS build
+FROM node:25-alpine AS build
 WORKDIR /repo
 ARG NEXT_PUBLIC_API_URL=""
 ENV NEXT_PUBLIC_API_URL=$NEXT_PUBLIC_API_URL \
@@ -17,7 +17,7 @@ COPY package.json package-lock.json ./
 COPY frontend/ frontend/
 RUN npm run build --workspace frontend
 
-FROM node:22-alpine AS runtime
+FROM node:25-alpine AS runtime
 WORKDIR /app
 ENV NODE_ENV=production \
     NEXT_TELEMETRY_DISABLED=1 \
