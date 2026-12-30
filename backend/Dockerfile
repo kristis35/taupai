@@ -1,6 +1,6 @@
 # Produkcinis API atvaizdas. Kūrimas iš repozitorijos šaknies:
 #   docker build -f backend/Dockerfile -t saskaitu-agentas-api backend
-FROM mcr.microsoft.com/dotnet/sdk:10.0 AS build
+FROM mcr.microsoft.com/dotnet/sdk:11.0 AS build
 WORKDIR /src
 COPY SaskaituAgentas.slnx dotnet-tools.json ./
 COPY src/SaskaituAgentas.Api/SaskaituAgentas.Api.csproj src/SaskaituAgentas.Api/
