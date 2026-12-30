@@ -11,9 +11,19 @@ import { Card, CardContent, CardFooter } from "@/components/ui/card";
 import { Label } from "@/components/ui/label";
 import { Select } from "@/components/ui/select";
 import { Textarea } from "@/components/ui/textarea";
-import { contractsApi, providersApi, type Contract, type ContractCategory, type Provider } from "@/lib/api";
+import {
+  contractsApi,
+  providersApi,
+  type BillingCycle,
+  type Contract,
+  type ContractCategory,
+  type Provider,
+  type SubscriptionKind,
+  type UsageFrequency,
+} from "@/lib/api";
 import { CATEGORIES, CATEGORY_LABELS } from "@/lib/contracts/format";
 import { errorMessage } from "@/lib/errors";
+import { BILLING_CYCLE_LABELS, SUBSCRIPTION_KIND_LABELS, USAGE_LABELS } from "@/lib/next/format";
 
 /** Teikėjo pasirinkimo reikšmė „kito teikėjo“ (ne iš katalogo) variantui. */
 const OTHER = "__other";
@@ -34,9 +44,7 @@ export function ContractForm({ contract }: { contract?: Contract }) {
   const ids = useId();
   const [category, setCategory] = useState<ContractCategory>(contract?.category ?? "Electricity");
   const [providers, setProviders] = useState<Provider[] | null>(null);
-  const [providerChoice, setProviderChoice] = useState<string>(
-    contract ? (contract.providerId ?? OTHER) : "",
-  );
+  const [providerChoice, setProviderChoice] = useState<string>(contract ? (contract.providerId ?? OTHER) : "");
   const [error, setError] = useState<string | null>(null);
   const [pending, setPending] = useState(false);
 
@@ -57,6 +65,7 @@ export function ContractForm({ contract }: { contract?: Contract }) {
     if (!user) return;
     const form = new FormData(event.currentTarget);
     const isOther = selectedProvider === OTHER;
+    const isSubscriptionLike = category === "Tv" || category === "Subscription";
     const request = {
       category,
       providerId: isOther ? null : selectedProvider || null,
@@ -71,6 +80,13 @@ export function ContractForm({ contract }: { contract?: Contract }) {
       terminationFee: optionalNumber(form.get("terminationFee")),
       terminationTerms: optional(form.get("terminationTerms")),
       notes: optional(form.get("notes")),
+      ...(isSubscriptionLike
+        ? {
+            subscriptionKind: (optional(form.get("subscriptionKind")) as SubscriptionKind | null) ?? null,
+            billingCycle: (optional(form.get("billingCycle")) as BillingCycle | null) ?? "Monthly",
+            usage: (optional(form.get("usage")) as UsageFrequency | null) ?? "Unknown",
+          }
+        : {}),
     };
 
     setError(null);
@@ -214,9 +230,58 @@ export function ContractForm({ contract }: { contract?: Contract }) {
               maxLength={500}
               placeholder="pvz. grąžinama nuolaida už likusius mėn."
             />
+            {(category === "Tv" || category === "Subscription") && (
+              <>
+                <SectionTitle>Prenumerata</SectionTitle>
+                <div className="grid content-start gap-2">
+                  <Label htmlFor={`${ids}-kind`}>Rūšis</Label>
+                  <Select
+                    id={`${ids}-kind`}
+                    name="subscriptionKind"
+                    defaultValue={contract?.subscriptionKind ?? (category === "Tv" ? "TvPackage" : "")}
+                  >
+                    <option value="">Nenurodyta</option>
+                    {(Object.keys(SUBSCRIPTION_KIND_LABELS) as SubscriptionKind[]).map((k) => (
+                      <option key={k} value={k}>
+                        {SUBSCRIPTION_KIND_LABELS[k]}
+                      </option>
+                    ))}
+                  </Select>
+                </div>
+                <div className="grid content-start gap-2">
+                  <Label htmlFor={`${ids}-cycle`}>Kaip mokate</Label>
+                  <Select id={`${ids}-cycle`} name="billingCycle" defaultValue={contract?.billingCycle ?? "Monthly"}>
+                    {(Object.keys(BILLING_CYCLE_LABELS) as BillingCycle[]).map((k) => (
+                      <option key={k} value={k}>
+                        {BILLING_CYCLE_LABELS[k]}
+                      </option>
+                    ))}
+                  </Select>
+                  <p className="text-xs text-muted-foreground">
+                    Mėnesio kainą nurodykite perskaičiuotą vienam mėnesiui.
+                  </p>
+                </div>
+                <div className="grid content-start gap-2">
+                  <Label htmlFor={`${ids}-usage`}>Kaip dažnai naudojatės</Label>
+                  <Select id={`${ids}-usage`} name="usage" defaultValue={contract?.usage ?? "Unknown"}>
+                    {(Object.keys(USAGE_LABELS) as UsageFrequency[]).map((k) => (
+                      <option key={k} value={k}>
+                        {USAGE_LABELS[k]}
+                      </option>
+                    ))}
+                  </Select>
+                </div>
+              </>
+            )}
             <div className="grid content-start gap-2 sm:col-span-2">
               <Label htmlFor={`${ids}-notes`}>Pastabos</Label>
-              <Textarea id={`${ids}-notes`} name="notes" defaultValue={contract?.notes ?? ""} maxLength={2000} rows={3} />
+              <Textarea
+                id={`${ids}-notes`}
+                name="notes"
+                defaultValue={contract?.notes ?? ""}
+                maxLength={2000}
+                rows={3}
+              />
             </div>
           </CardContent>
           <CardFooter className="mt-6 justify-end gap-2">

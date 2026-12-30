@@ -23,12 +23,179 @@ namespace SaskaituAgentas.Api.Data.Migrations
 
             NpgsqlModelBuilderExtensions.UseIdentityByDefaultColumns(modelBuilder);
 
+            modelBuilder.Entity("SaskaituAgentas.Api.Analytics.MonthlyReport", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<DateTimeOffset>("CreatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("created_at");
+
+                    b.Property<string>("DataJson")
+                        .IsRequired()
+                        .HasColumnType("jsonb")
+                        .HasColumnName("data_json");
+
+                    b.Property<DateTimeOffset?>("EmailedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("emailed_at");
+
+                    b.Property<DateTimeOffset>("GeneratedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("generated_at");
+
+                    b.Property<Guid>("HouseholdId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("household_id");
+
+                    b.Property<DateOnly>("Month")
+                        .HasColumnType("date")
+                        .HasColumnName("month");
+
+                    b.Property<DateTimeOffset>("UpdatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("updated_at");
+
+                    b.HasKey("Id")
+                        .HasName("pk_monthly_report");
+
+                    b.HasIndex("HouseholdId", "Month")
+                        .IsUnique()
+                        .HasDatabaseName("ix_monthly_report_household_id_month");
+
+                    b.ToTable("monthly_report", (string)null);
+                });
+
+            modelBuilder.Entity("SaskaituAgentas.Api.Models.BillingSettings", b =>
+                {
+                    b.Property<int>("Id")
+                        .HasColumnType("integer")
+                        .HasColumnName("id");
+
+                    b.Property<DateTimeOffset>("CreatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("created_at");
+
+                    b.Property<string>("InvoiceSeries")
+                        .IsRequired()
+                        .HasMaxLength(10)
+                        .HasColumnType("character varying(10)")
+                        .HasColumnName("invoice_series");
+
+                    b.Property<decimal>("MinimumFee")
+                        .HasPrecision(10, 2)
+                        .HasColumnType("numeric(10,2)")
+                        .HasColumnName("minimum_fee");
+
+                    b.Property<int>("NextInvoiceNumber")
+                        .HasColumnType("integer")
+                        .HasColumnName("next_invoice_number");
+
+                    b.Property<int>("PaymentTermDays")
+                        .HasColumnType("integer")
+                        .HasColumnName("payment_term_days");
+
+                    b.Property<bool>("SavingsShareEnabled")
+                        .HasColumnType("boolean")
+                        .HasColumnName("savings_share_enabled");
+
+                    b.Property<decimal>("SavingsSharePercent")
+                        .HasPrecision(5, 2)
+                        .HasColumnType("numeric(5,2)")
+                        .HasColumnName("savings_share_percent");
+
+                    b.Property<string>("SellerAddress")
+                        .IsRequired()
+                        .HasMaxLength(300)
+                        .HasColumnType("character varying(300)")
+                        .HasColumnName("seller_address");
+
+                    b.Property<string>("SellerBankAccount")
+                        .HasMaxLength(50)
+                        .HasColumnType("character varying(50)")
+                        .HasColumnName("seller_bank_account");
+
+                    b.Property<string>("SellerCompanyCode")
+                        .IsRequired()
+                        .HasMaxLength(50)
+                        .HasColumnType("character varying(50)")
+                        .HasColumnName("seller_company_code");
+
+                    b.Property<string>("SellerEmail")
+                        .HasMaxLength(320)
+                        .HasColumnType("character varying(320)")
+                        .HasColumnName("seller_email");
+
+                    b.Property<string>("SellerName")
+                        .IsRequired()
+                        .HasMaxLength(200)
+                        .HasColumnType("character varying(200)")
+                        .HasColumnName("seller_name");
+
+                    b.Property<string>("SellerVatCode")
+                        .HasMaxLength(50)
+                        .HasColumnType("character varying(50)")
+                        .HasColumnName("seller_vat_code");
+
+                    b.Property<bool>("SubscriptionEnabled")
+                        .HasColumnType("boolean")
+                        .HasColumnName("subscription_enabled");
+
+                    b.Property<decimal>("SubscriptionMonthlyPrice")
+                        .HasPrecision(10, 2)
+                        .HasColumnType("numeric(10,2)")
+                        .HasColumnName("subscription_monthly_price");
+
+                    b.Property<DateTimeOffset>("UpdatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("updated_at");
+
+                    b.Property<decimal>("VatRatePercent")
+                        .HasPrecision(5, 2)
+                        .HasColumnType("numeric(5,2)")
+                        .HasColumnName("vat_rate_percent");
+
+                    b.HasKey("Id")
+                        .HasName("pk_billing_settings");
+
+                    b.ToTable("billing_settings", (string)null);
+
+                    b.HasData(
+                        new
+                        {
+                            Id = 1,
+                            CreatedAt = new DateTimeOffset(new DateTime(2026, 12, 14, 0, 0, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0)),
+                            InvoiceSeries = "SA",
+                            MinimumFee = 1m,
+                            NextInvoiceNumber = 1,
+                            PaymentTermDays = 14,
+                            SavingsShareEnabled = true,
+                            SavingsSharePercent = 10m,
+                            SellerAddress = "",
+                            SellerCompanyCode = "",
+                            SellerName = "",
+                            SubscriptionEnabled = false,
+                            SubscriptionMonthlyPrice = 4.99m,
+                            UpdatedAt = new DateTimeOffset(new DateTime(2026, 12, 14, 0, 0, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0)),
+                            VatRatePercent = 21m
+                        });
+                });
+
             modelBuilder.Entity("SaskaituAgentas.Api.Models.Contract", b =>
                 {
                     b.Property<Guid>("Id")
                         .ValueGeneratedOnAdd()
                         .HasColumnType("uuid")
                         .HasColumnName("id");
+
+                    b.Property<string>("BillingCycle")
+                        .IsRequired()
+                        .HasMaxLength(16)
+                        .HasColumnType("character varying(16)")
+                        .HasColumnName("billing_cycle");
 
                     b.Property<string>("Category")
                         .IsRequired()
@@ -91,6 +258,11 @@ namespace SaskaituAgentas.Api.Data.Migrations
                         .HasColumnType("date")
                         .HasColumnName("start_date");
 
+                    b.Property<string>("SubscriptionKind")
+                        .HasMaxLength(32)
+                        .HasColumnType("character varying(32)")
+                        .HasColumnName("subscription_kind");
+
                     b.Property<decimal?>("TerminationFee")
                         .HasPrecision(10, 2)
                         .HasColumnType("numeric(10,2)")
@@ -105,6 +277,12 @@ namespace SaskaituAgentas.Api.Data.Migrations
                         .HasColumnType("timestamp with time zone")
                         .HasColumnName("updated_at");
 
+                    b.Property<string>("Usage")
+                        .IsRequired()
+                        .HasMaxLength(16)
+                        .HasColumnType("character varying(16)")
+                        .HasColumnName("usage");
+
                     b.HasKey("Id")
                         .HasName("pk_contracts");
 
@@ -118,6 +296,74 @@ namespace SaskaituAgentas.Api.Data.Migrations
                         .HasDatabaseName("ix_contracts_provider_id");
 
                     b.ToTable("contracts", (string)null);
+                });
+
+            modelBuilder.Entity("SaskaituAgentas.Api.Models.ContractCancellation", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<DateOnly>("CancelledOn")
+                        .HasColumnType("date")
+                        .HasColumnName("cancelled_on");
+
+                    b.Property<string>("Category")
+                        .IsRequired()
+                        .HasMaxLength(32)
+                        .HasColumnType("character varying(32)")
+                        .HasColumnName("category");
+
+                    b.Property<DateTimeOffset>("CreatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("created_at");
+
+                    b.Property<Guid?>("CreatedByUserId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("created_by_user_id");
+
+                    b.Property<Guid>("HouseholdId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("household_id");
+
+                    b.Property<decimal>("MonthlyCost")
+                        .HasPrecision(10, 2)
+                        .HasColumnType("numeric(10,2)")
+                        .HasColumnName("monthly_cost");
+
+                    b.Property<string>("PlanName")
+                        .HasMaxLength(200)
+                        .HasColumnType("character varying(200)")
+                        .HasColumnName("plan_name");
+
+                    b.Property<string>("ProviderName")
+                        .IsRequired()
+                        .HasMaxLength(200)
+                        .HasColumnType("character varying(200)")
+                        .HasColumnName("provider_name");
+
+                    b.Property<string>("Reason")
+                        .HasMaxLength(100)
+                        .HasColumnType("character varying(100)")
+                        .HasColumnName("reason");
+
+                    b.Property<string>("SubscriptionKind")
+                        .HasMaxLength(32)
+                        .HasColumnType("character varying(32)")
+                        .HasColumnName("subscription_kind");
+
+                    b.Property<DateTimeOffset>("UpdatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("updated_at");
+
+                    b.HasKey("Id")
+                        .HasName("pk_contract_cancellation");
+
+                    b.HasIndex("HouseholdId", "CancelledOn")
+                        .HasDatabaseName("ix_contract_cancellation_household_id_cancelled_on");
+
+                    b.ToTable("contract_cancellation", (string)null);
                 });
 
             modelBuilder.Entity("SaskaituAgentas.Api.Models.CustomerAuthorization", b =>
@@ -462,6 +708,411 @@ namespace SaskaituAgentas.Api.Data.Migrations
                     b.ToTable("households", (string)null);
                 });
 
+            modelBuilder.Entity("SaskaituAgentas.Api.Models.HouseholdInvitation", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<DateTimeOffset?>("AcceptedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("accepted_at");
+
+                    b.Property<Guid?>("AcceptedByUserId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("accepted_by_user_id");
+
+                    b.Property<DateTimeOffset>("CreatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("created_at");
+
+                    b.Property<string>("Email")
+                        .IsRequired()
+                        .HasMaxLength(320)
+                        .HasColumnType("character varying(320)")
+                        .HasColumnName("email");
+
+                    b.Property<DateTimeOffset>("ExpiresAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("expires_at");
+
+                    b.Property<Guid>("HouseholdId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("household_id");
+
+                    b.Property<string>("InvitedByName")
+                        .IsRequired()
+                        .HasMaxLength(200)
+                        .HasColumnType("character varying(200)")
+                        .HasColumnName("invited_by_name");
+
+                    b.Property<Guid?>("InvitedByUserId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("invited_by_user_id");
+
+                    b.Property<DateTimeOffset?>("RevokedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("revoked_at");
+
+                    b.Property<string>("Role")
+                        .IsRequired()
+                        .HasMaxLength(32)
+                        .HasColumnType("character varying(32)")
+                        .HasColumnName("role");
+
+                    b.Property<string>("TokenHash")
+                        .IsRequired()
+                        .HasMaxLength(64)
+                        .HasColumnType("character varying(64)")
+                        .HasColumnName("token_hash");
+
+                    b.Property<DateTimeOffset>("UpdatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("updated_at");
+
+                    b.HasKey("Id")
+                        .HasName("pk_household_invitation");
+
+                    b.HasIndex("HouseholdId")
+                        .HasDatabaseName("ix_household_invitation_household_id");
+
+                    b.HasIndex("TokenHash")
+                        .IsUnique()
+                        .HasDatabaseName("ix_household_invitation_token_hash");
+
+                    b.ToTable("household_invitation", (string)null);
+                });
+
+            modelBuilder.Entity("SaskaituAgentas.Api.Models.HouseholdSubscription", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<bool>("CancelAtPeriodEnd")
+                        .HasColumnType("boolean")
+                        .HasColumnName("cancel_at_period_end");
+
+                    b.Property<DateTimeOffset?>("CancelledAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("cancelled_at");
+
+                    b.Property<DateTimeOffset>("CreatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("created_at");
+
+                    b.Property<DateOnly>("CurrentPeriodEnd")
+                        .HasColumnType("date")
+                        .HasColumnName("current_period_end");
+
+                    b.Property<DateOnly>("CurrentPeriodStart")
+                        .HasColumnType("date")
+                        .HasColumnName("current_period_start");
+
+                    b.Property<Guid>("HouseholdId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("household_id");
+
+                    b.Property<decimal>("MonthlyPrice")
+                        .HasPrecision(10, 2)
+                        .HasColumnType("numeric(10,2)")
+                        .HasColumnName("monthly_price");
+
+                    b.Property<DateTimeOffset>("StartedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("started_at");
+
+                    b.Property<Guid?>("StartedByUserId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("started_by_user_id");
+
+                    b.Property<string>("Status")
+                        .IsRequired()
+                        .HasMaxLength(32)
+                        .HasColumnType("character varying(32)")
+                        .HasColumnName("status");
+
+                    b.Property<DateTimeOffset>("UpdatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("updated_at");
+
+                    b.HasKey("Id")
+                        .HasName("pk_household_subscription");
+
+                    b.HasIndex("HouseholdId")
+                        .IsUnique()
+                        .HasDatabaseName("ix_household_subscription_household_id")
+                        .HasFilter("status <> 'Cancelled'");
+
+                    b.ToTable("household_subscription", (string)null);
+                });
+
+            modelBuilder.Entity("SaskaituAgentas.Api.Models.Invoice", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<string>("BuyerEmail")
+                        .IsRequired()
+                        .HasMaxLength(320)
+                        .HasColumnType("character varying(320)")
+                        .HasColumnName("buyer_email");
+
+                    b.Property<string>("BuyerName")
+                        .IsRequired()
+                        .HasMaxLength(200)
+                        .HasColumnType("character varying(200)")
+                        .HasColumnName("buyer_name");
+
+                    b.Property<string>("CancellationReason")
+                        .HasMaxLength(500)
+                        .HasColumnType("character varying(500)")
+                        .HasColumnName("cancellation_reason");
+
+                    b.Property<DateTimeOffset?>("CancelledAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("cancelled_at");
+
+                    b.Property<DateTimeOffset>("CreatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("created_at");
+
+                    b.Property<string>("Currency")
+                        .IsRequired()
+                        .HasMaxLength(3)
+                        .HasColumnType("character varying(3)")
+                        .HasColumnName("currency");
+
+                    b.Property<DateOnly>("DueDate")
+                        .HasColumnType("date")
+                        .HasColumnName("due_date");
+
+                    b.Property<Guid?>("HouseholdId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("household_id");
+
+                    b.Property<DateOnly>("IssueDate")
+                        .HasColumnType("date")
+                        .HasColumnName("issue_date");
+
+                    b.Property<Guid?>("IssuedByUserId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("issued_by_user_id");
+
+                    b.Property<string>("Kind")
+                        .IsRequired()
+                        .HasMaxLength(32)
+                        .HasColumnType("character varying(32)")
+                        .HasColumnName("kind");
+
+                    b.Property<string>("Number")
+                        .IsRequired()
+                        .HasMaxLength(32)
+                        .HasColumnType("character varying(32)")
+                        .HasColumnName("number");
+
+                    b.Property<DateTimeOffset?>("PaidAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("paid_at");
+
+                    b.Property<string>("PaidVia")
+                        .HasMaxLength(100)
+                        .HasColumnType("character varying(100)")
+                        .HasColumnName("paid_via");
+
+                    b.Property<DateOnly?>("PeriodEnd")
+                        .HasColumnType("date")
+                        .HasColumnName("period_end");
+
+                    b.Property<DateOnly?>("PeriodStart")
+                        .HasColumnType("date")
+                        .HasColumnName("period_start");
+
+                    b.Property<DateTimeOffset?>("ReminderSentAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("reminder_sent_at");
+
+                    b.Property<string>("SellerJson")
+                        .IsRequired()
+                        .HasColumnType("jsonb")
+                        .HasColumnName("seller_json");
+
+                    b.Property<int>("SequenceNumber")
+                        .HasColumnType("integer")
+                        .HasColumnName("sequence_number");
+
+                    b.Property<string>("Series")
+                        .IsRequired()
+                        .HasMaxLength(10)
+                        .HasColumnType("character varying(10)")
+                        .HasColumnName("series");
+
+                    b.Property<string>("Status")
+                        .IsRequired()
+                        .HasMaxLength(32)
+                        .HasColumnType("character varying(32)")
+                        .HasColumnName("status");
+
+                    b.Property<decimal>("Subtotal")
+                        .HasPrecision(12, 2)
+                        .HasColumnType("numeric(12,2)")
+                        .HasColumnName("subtotal");
+
+                    b.Property<Guid?>("SwitchRequestId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("switch_request_id");
+
+                    b.Property<decimal>("Total")
+                        .HasPrecision(12, 2)
+                        .HasColumnType("numeric(12,2)")
+                        .HasColumnName("total");
+
+                    b.Property<DateTimeOffset>("UpdatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("updated_at");
+
+                    b.Property<decimal>("VatAmount")
+                        .HasPrecision(12, 2)
+                        .HasColumnType("numeric(12,2)")
+                        .HasColumnName("vat_amount");
+
+                    b.Property<decimal?>("VatRatePercent")
+                        .HasPrecision(5, 2)
+                        .HasColumnType("numeric(5,2)")
+                        .HasColumnName("vat_rate_percent");
+
+                    b.HasKey("Id")
+                        .HasName("pk_invoice");
+
+                    b.HasIndex("Number")
+                        .IsUnique()
+                        .HasDatabaseName("ix_invoice_number");
+
+                    b.HasIndex("Status")
+                        .HasDatabaseName("ix_invoice_status");
+
+                    b.HasIndex("SwitchRequestId")
+                        .IsUnique()
+                        .HasDatabaseName("ix_invoice_switch_request_id")
+                        .HasFilter("switch_request_id IS NOT NULL AND status <> 'Cancelled'");
+
+                    b.HasIndex("HouseholdId", "IssueDate")
+                        .HasDatabaseName("ix_invoice_household_id_issue_date");
+
+                    b.HasIndex("Series", "SequenceNumber")
+                        .IsUnique()
+                        .HasDatabaseName("ix_invoice_series_sequence_number");
+
+                    b.ToTable("invoice", (string)null);
+                });
+
+            modelBuilder.Entity("SaskaituAgentas.Api.Models.InvoiceLine", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<decimal>("Amount")
+                        .HasPrecision(12, 2)
+                        .HasColumnType("numeric(12,2)")
+                        .HasColumnName("amount");
+
+                    b.Property<string>("Description")
+                        .IsRequired()
+                        .HasMaxLength(500)
+                        .HasColumnType("character varying(500)")
+                        .HasColumnName("description");
+
+                    b.Property<Guid>("InvoiceId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("invoice_id");
+
+                    b.Property<int>("Position")
+                        .HasColumnType("integer")
+                        .HasColumnName("position");
+
+                    b.Property<decimal>("Quantity")
+                        .HasPrecision(10, 3)
+                        .HasColumnType("numeric(10,3)")
+                        .HasColumnName("quantity");
+
+                    b.Property<string>("Unit")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("character varying(20)")
+                        .HasColumnName("unit");
+
+                    b.Property<decimal>("UnitPrice")
+                        .HasPrecision(12, 2)
+                        .HasColumnType("numeric(12,2)")
+                        .HasColumnName("unit_price");
+
+                    b.HasKey("Id")
+                        .HasName("pk_invoice_line");
+
+                    b.HasIndex("InvoiceId")
+                        .HasDatabaseName("ix_invoice_line_invoice_id");
+
+                    b.ToTable("invoice_line", (string)null);
+                });
+
+            modelBuilder.Entity("SaskaituAgentas.Api.Models.MarketPriceMonth", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<string>("Area")
+                        .IsRequired()
+                        .HasMaxLength(8)
+                        .HasColumnType("character varying(8)")
+                        .HasColumnName("area");
+
+                    b.Property<decimal>("AveragePriceEurMwh")
+                        .HasPrecision(10, 2)
+                        .HasColumnType("numeric(10,2)")
+                        .HasColumnName("average_price_eur_mwh");
+
+                    b.Property<DateTimeOffset>("CreatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("created_at");
+
+                    b.Property<bool>("IsComplete")
+                        .HasColumnType("boolean")
+                        .HasColumnName("is_complete");
+
+                    b.Property<DateOnly>("Month")
+                        .HasColumnType("date")
+                        .HasColumnName("month");
+
+                    b.Property<int>("PointCount")
+                        .HasColumnType("integer")
+                        .HasColumnName("point_count");
+
+                    b.Property<Guid?>("PriceSourceId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("price_source_id");
+
+                    b.Property<DateTimeOffset>("UpdatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("updated_at");
+
+                    b.HasKey("Id")
+                        .HasName("pk_market_price_month");
+
+                    b.HasIndex("Area", "Month")
+                        .IsUnique()
+                        .HasDatabaseName("ix_market_price_month_area_month");
+
+                    b.ToTable("market_price_month", (string)null);
+                });
+
             modelBuilder.Entity("SaskaituAgentas.Api.Models.PasswordResetToken", b =>
                 {
                     b.Property<Guid>("Id")
@@ -502,6 +1153,84 @@ namespace SaskaituAgentas.Api.Data.Migrations
                         .HasDatabaseName("ix_password_reset_tokens_user_id");
 
                     b.ToTable("password_reset_tokens", (string)null);
+                });
+
+            modelBuilder.Entity("SaskaituAgentas.Api.Models.Payment", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<decimal>("Amount")
+                        .HasPrecision(12, 2)
+                        .HasColumnType("numeric(12,2)")
+                        .HasColumnName("amount");
+
+                    b.Property<DateTimeOffset?>("CompletedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("completed_at");
+
+                    b.Property<DateTimeOffset>("CreatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("created_at");
+
+                    b.Property<Guid?>("CreatedByUserId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("created_by_user_id");
+
+                    b.Property<string>("Currency")
+                        .IsRequired()
+                        .HasMaxLength(3)
+                        .HasColumnType("character varying(3)")
+                        .HasColumnName("currency");
+
+                    b.Property<string>("FailureReason")
+                        .HasMaxLength(500)
+                        .HasColumnType("character varying(500)")
+                        .HasColumnName("failure_reason");
+
+                    b.Property<Guid>("InvoiceId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("invoice_id");
+
+                    b.Property<bool>("IsTest")
+                        .HasColumnType("boolean")
+                        .HasColumnName("is_test");
+
+                    b.Property<string>("Method")
+                        .HasMaxLength(100)
+                        .HasColumnType("character varying(100)")
+                        .HasColumnName("method");
+
+                    b.Property<string>("Provider")
+                        .IsRequired()
+                        .HasMaxLength(32)
+                        .HasColumnType("character varying(32)")
+                        .HasColumnName("provider");
+
+                    b.Property<string>("ProviderReference")
+                        .HasMaxLength(100)
+                        .HasColumnType("character varying(100)")
+                        .HasColumnName("provider_reference");
+
+                    b.Property<string>("Status")
+                        .IsRequired()
+                        .HasMaxLength(32)
+                        .HasColumnType("character varying(32)")
+                        .HasColumnName("status");
+
+                    b.Property<DateTimeOffset>("UpdatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("updated_at");
+
+                    b.HasKey("Id")
+                        .HasName("pk_payment");
+
+                    b.HasIndex("InvoiceId")
+                        .HasDatabaseName("ix_payment_invoice_id");
+
+                    b.ToTable("payment", (string)null);
                 });
 
             modelBuilder.Entity("SaskaituAgentas.Api.Models.PlanPriceVersion", b =>
@@ -872,7 +1601,353 @@ namespace SaskaituAgentas.Api.Data.Migrations
                             SourceUrl = "https://www.cgates.lt/internetas/sviesolaidinis-internetas/",
                             UpdatedAt = new DateTimeOffset(new DateTime(2026, 12, 10, 0, 0, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0)),
                             ValidFrom = new DateOnly(2026, 12, 10)
+                        },
+                        new
+                        {
+                            Id = new Guid("0193b100-0000-7000-8000-000000000050"),
+                            CheckedAt = new DateOnly(2026, 12, 14),
+                            CreatedAt = new DateTimeOffset(new DateTime(2026, 12, 10, 0, 0, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0)),
+                            MonthlyFee = 8.99m,
+                            ServicePlanId = new Guid("0193b000-0000-7000-8000-000000000050"),
+                            SourceUrl = "https://help.netflix.com/en/node/24926/lt",
+                            UpdatedAt = new DateTimeOffset(new DateTime(2026, 12, 10, 0, 0, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0)),
+                            ValidFrom = new DateOnly(2026, 12, 14)
+                        },
+                        new
+                        {
+                            Id = new Guid("0193b100-0000-7000-8000-000000000051"),
+                            CheckedAt = new DateOnly(2026, 12, 14),
+                            CreatedAt = new DateTimeOffset(new DateTime(2026, 12, 10, 0, 0, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0)),
+                            MonthlyFee = 10.99m,
+                            Notes = "Papildomas narys – 3,99 € per mėn.",
+                            ServicePlanId = new Guid("0193b000-0000-7000-8000-000000000051"),
+                            SourceUrl = "https://help.netflix.com/en/node/24926/lt",
+                            UpdatedAt = new DateTimeOffset(new DateTime(2026, 12, 10, 0, 0, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0)),
+                            ValidFrom = new DateOnly(2026, 12, 14)
+                        },
+                        new
+                        {
+                            Id = new Guid("0193b100-0000-7000-8000-000000000052"),
+                            CheckedAt = new DateOnly(2026, 12, 14),
+                            CreatedAt = new DateTimeOffset(new DateTime(2026, 12, 10, 0, 0, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0)),
+                            MonthlyFee = 13.99m,
+                            Notes = "Iki 2 papildomų narių po 3,99 € per mėn.",
+                            ServicePlanId = new Guid("0193b000-0000-7000-8000-000000000052"),
+                            SourceUrl = "https://help.netflix.com/en/node/24926/lt",
+                            UpdatedAt = new DateTimeOffset(new DateTime(2026, 12, 10, 0, 0, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0)),
+                            ValidFrom = new DateOnly(2026, 12, 14)
+                        },
+                        new
+                        {
+                            Id = new Guid("0193b100-0000-7000-8000-000000000053"),
+                            CheckedAt = new DateOnly(2026, 12, 14),
+                            CreatedAt = new DateTimeOffset(new DateTime(2026, 12, 10, 0, 0, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0)),
+                            MonthlyFee = 8.99m,
+                            ServicePlanId = new Guid("0193b000-0000-7000-8000-000000000053"),
+                            SourceUrl = "https://www.spotify.com/lt-en/premium/",
+                            UpdatedAt = new DateTimeOffset(new DateTime(2026, 12, 10, 0, 0, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0)),
+                            ValidFrom = new DateOnly(2026, 12, 14)
+                        },
+                        new
+                        {
+                            Id = new Guid("0193b100-0000-7000-8000-000000000054"),
+                            CheckedAt = new DateOnly(2026, 12, 14),
+                            CreatedAt = new DateTimeOffset(new DateTime(2026, 12, 10, 0, 0, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0)),
+                            MonthlyFee = 4.99m,
+                            ServicePlanId = new Guid("0193b000-0000-7000-8000-000000000054"),
+                            SourceUrl = "https://www.spotify.com/lt-en/premium/",
+                            UpdatedAt = new DateTimeOffset(new DateTime(2026, 12, 10, 0, 0, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0)),
+                            ValidFrom = new DateOnly(2026, 12, 14)
+                        },
+                        new
+                        {
+                            Id = new Guid("0193b100-0000-7000-8000-000000000055"),
+                            CheckedAt = new DateOnly(2026, 12, 14),
+                            CreatedAt = new DateTimeOffset(new DateTime(2026, 12, 10, 0, 0, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0)),
+                            MonthlyFee = 11.99m,
+                            ServicePlanId = new Guid("0193b000-0000-7000-8000-000000000055"),
+                            SourceUrl = "https://www.spotify.com/lt-en/premium/",
+                            UpdatedAt = new DateTimeOffset(new DateTime(2026, 12, 10, 0, 0, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0)),
+                            ValidFrom = new DateOnly(2026, 12, 14)
+                        },
+                        new
+                        {
+                            Id = new Guid("0193b100-0000-7000-8000-000000000056"),
+                            CheckedAt = new DateOnly(2026, 12, 14),
+                            CreatedAt = new DateTimeOffset(new DateTime(2026, 12, 10, 0, 0, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0)),
+                            MonthlyFee = 14.99m,
+                            ServicePlanId = new Guid("0193b000-0000-7000-8000-000000000056"),
+                            SourceUrl = "https://www.spotify.com/lt-en/premium/",
+                            UpdatedAt = new DateTimeOffset(new DateTime(2026, 12, 10, 0, 0, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0)),
+                            ValidFrom = new DateOnly(2026, 12, 14)
                         });
+                });
+
+            modelBuilder.Entity("SaskaituAgentas.Api.Models.PriceChangeProposal", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<DateTimeOffset>("CreatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("created_at");
+
+                    b.Property<decimal?>("CurrentEnergyPricePerKwh")
+                        .HasPrecision(10, 5)
+                        .HasColumnType("numeric(10,5)")
+                        .HasColumnName("current_energy_price_per_kwh");
+
+                    b.Property<decimal?>("CurrentMonthlyFee")
+                        .HasPrecision(10, 2)
+                        .HasColumnType("numeric(10,2)")
+                        .HasColumnName("current_monthly_fee");
+
+                    b.Property<DateTimeOffset?>("DecidedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("decided_at");
+
+                    b.Property<Guid?>("DecidedByUserId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("decided_by_user_id");
+
+                    b.Property<int?>("DiscountMonths")
+                        .HasColumnType("integer")
+                        .HasColumnName("discount_months");
+
+                    b.Property<decimal?>("DiscountedMonthlyFee")
+                        .HasPrecision(10, 2)
+                        .HasColumnType("numeric(10,2)")
+                        .HasColumnName("discounted_monthly_fee");
+
+                    b.Property<decimal?>("EnergyPricePerKwh")
+                        .HasPrecision(10, 5)
+                        .HasColumnType("numeric(10,5)")
+                        .HasColumnName("energy_price_per_kwh");
+
+                    b.Property<string>("Explanation")
+                        .HasMaxLength(1000)
+                        .HasColumnType("character varying(1000)")
+                        .HasColumnName("explanation");
+
+                    b.Property<decimal>("MonthlyFee")
+                        .HasPrecision(10, 2)
+                        .HasColumnType("numeric(10,2)")
+                        .HasColumnName("monthly_fee");
+
+                    b.Property<decimal?>("OneTimeFee")
+                        .HasPrecision(10, 2)
+                        .HasColumnType("numeric(10,2)")
+                        .HasColumnName("one_time_fee");
+
+                    b.Property<Guid?>("PlanPriceVersionId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("plan_price_version_id");
+
+                    b.Property<Guid>("PriceImportRunId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("price_import_run_id");
+
+                    b.Property<Guid>("PriceSourceId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("price_source_id");
+
+                    b.Property<Guid>("ServicePlanId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("service_plan_id");
+
+                    b.Property<string>("SourceUrl")
+                        .IsRequired()
+                        .HasMaxLength(500)
+                        .HasColumnType("character varying(500)")
+                        .HasColumnName("source_url");
+
+                    b.Property<string>("Status")
+                        .IsRequired()
+                        .HasMaxLength(32)
+                        .HasColumnType("character varying(32)")
+                        .HasColumnName("status");
+
+                    b.Property<DateTimeOffset>("UpdatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("updated_at");
+
+                    b.Property<DateOnly>("ValidFrom")
+                        .HasColumnType("date")
+                        .HasColumnName("valid_from");
+
+                    b.Property<DateOnly?>("ValidTo")
+                        .HasColumnType("date")
+                        .HasColumnName("valid_to");
+
+                    b.HasKey("Id")
+                        .HasName("pk_price_change_proposal");
+
+                    b.HasIndex("PriceSourceId")
+                        .HasDatabaseName("ix_price_change_proposal_price_source_id");
+
+                    b.HasIndex("ServicePlanId")
+                        .HasDatabaseName("ix_price_change_proposal_service_plan_id");
+
+                    b.HasIndex("Status", "CreatedAt")
+                        .HasDatabaseName("ix_price_change_proposal_status_created_at");
+
+                    b.ToTable("price_change_proposal", (string)null);
+                });
+
+            modelBuilder.Entity("SaskaituAgentas.Api.Models.PriceImportRun", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<string>("Error")
+                        .HasMaxLength(1000)
+                        .HasColumnType("character varying(1000)")
+                        .HasColumnName("error");
+
+                    b.Property<DateTimeOffset?>("FinishedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("finished_at");
+
+                    b.Property<int>("ItemCount")
+                        .HasColumnType("integer")
+                        .HasColumnName("item_count");
+
+                    b.Property<Guid>("PriceSourceId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("price_source_id");
+
+                    b.Property<int>("ProposalCount")
+                        .HasColumnType("integer")
+                        .HasColumnName("proposal_count");
+
+                    b.Property<DateTimeOffset>("StartedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("started_at");
+
+                    b.Property<string>("Status")
+                        .IsRequired()
+                        .HasMaxLength(32)
+                        .HasColumnType("character varying(32)")
+                        .HasColumnName("status");
+
+                    b.Property<Guid?>("TriggeredByUserId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("triggered_by_user_id");
+
+                    b.Property<string>("WarningsJson")
+                        .HasColumnType("jsonb")
+                        .HasColumnName("warnings_json");
+
+                    b.HasKey("Id")
+                        .HasName("pk_price_import_run");
+
+                    b.HasIndex("PriceSourceId", "StartedAt")
+                        .HasDatabaseName("ix_price_import_run_price_source_id_started_at");
+
+                    b.ToTable("price_import_run", (string)null);
+                });
+
+            modelBuilder.Entity("SaskaituAgentas.Api.Models.PriceSource", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<bool>("AutoApply")
+                        .HasColumnType("boolean")
+                        .HasColumnName("auto_apply");
+
+                    b.Property<DateTimeOffset>("CreatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("created_at");
+
+                    b.Property<string>("ETag")
+                        .HasMaxLength(200)
+                        .HasColumnType("character varying(200)")
+                        .HasColumnName("e_tag");
+
+                    b.Property<int>("IntervalHours")
+                        .HasColumnType("integer")
+                        .HasColumnName("interval_hours");
+
+                    b.Property<bool>("IsEnabled")
+                        .HasColumnType("boolean")
+                        .HasColumnName("is_enabled");
+
+                    b.Property<string>("Kind")
+                        .IsRequired()
+                        .HasMaxLength(32)
+                        .HasColumnType("character varying(32)")
+                        .HasColumnName("kind");
+
+                    b.Property<string>("LastContentHash")
+                        .HasMaxLength(64)
+                        .HasColumnType("character varying(64)")
+                        .HasColumnName("last_content_hash");
+
+                    b.Property<string>("LastError")
+                        .HasMaxLength(1000)
+                        .HasColumnType("character varying(1000)")
+                        .HasColumnName("last_error");
+
+                    b.Property<string>("LastModified")
+                        .HasMaxLength(100)
+                        .HasColumnType("character varying(100)")
+                        .HasColumnName("last_modified");
+
+                    b.Property<DateTimeOffset?>("LastRunAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("last_run_at");
+
+                    b.Property<string>("LastStatus")
+                        .HasMaxLength(32)
+                        .HasColumnType("character varying(32)")
+                        .HasColumnName("last_status");
+
+                    b.Property<string>("Name")
+                        .IsRequired()
+                        .HasMaxLength(200)
+                        .HasColumnType("character varying(200)")
+                        .HasColumnName("name");
+
+                    b.Property<string>("Permission")
+                        .IsRequired()
+                        .HasMaxLength(32)
+                        .HasColumnType("character varying(32)")
+                        .HasColumnName("permission");
+
+                    b.Property<string>("PermissionNote")
+                        .IsRequired()
+                        .HasMaxLength(1000)
+                        .HasColumnType("character varying(1000)")
+                        .HasColumnName("permission_note");
+
+                    b.Property<Guid?>("ProviderId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("provider_id");
+
+                    b.Property<DateTimeOffset>("UpdatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("updated_at");
+
+                    b.Property<string>("Url")
+                        .IsRequired()
+                        .HasMaxLength(500)
+                        .HasColumnType("character varying(500)")
+                        .HasColumnName("url");
+
+                    b.HasKey("Id")
+                        .HasName("pk_price_source");
+
+                    b.HasIndex("ProviderId")
+                        .HasDatabaseName("ix_price_source_provider_id");
+
+                    b.ToTable("price_source", (string)null);
                 });
 
             modelBuilder.Entity("SaskaituAgentas.Api.Models.Provider", b =>
@@ -1232,6 +2307,12 @@ namespace SaskaituAgentas.Api.Data.Migrations
                         .HasColumnType("date")
                         .HasColumnName("available_until");
 
+                    b.Property<string>("BillingCycle")
+                        .IsRequired()
+                        .HasMaxLength(16)
+                        .HasColumnType("character varying(16)")
+                        .HasColumnName("billing_cycle");
+
                     b.Property<string>("Category")
                         .IsRequired()
                         .HasMaxLength(32)
@@ -1274,6 +2355,16 @@ namespace SaskaituAgentas.Api.Data.Migrations
                         .HasColumnType("character varying(32)")
                         .HasColumnName("electricity_pricing");
 
+                    b.Property<decimal?>("ExchangeAddOnPerKwh")
+                        .HasPrecision(10, 5)
+                        .HasColumnType("numeric(10,5)")
+                        .HasColumnName("exchange_add_on_per_kwh");
+
+                    b.Property<string>("ExternalId")
+                        .HasMaxLength(200)
+                        .HasColumnType("character varying(200)")
+                        .HasColumnName("external_id");
+
                     b.Property<string>("InternetTechnology")
                         .HasMaxLength(32)
                         .HasColumnType("character varying(32)")
@@ -1286,6 +2377,10 @@ namespace SaskaituAgentas.Api.Data.Migrations
                     b.Property<int?>("MaxAnnualConsumptionKwh")
                         .HasColumnType("integer")
                         .HasColumnName("max_annual_consumption_kwh");
+
+                    b.Property<int?>("MaxUsers")
+                        .HasColumnType("integer")
+                        .HasColumnName("max_users");
 
                     b.Property<bool>("MinutesUnlimited")
                         .HasColumnType("boolean")
@@ -1330,6 +2425,11 @@ namespace SaskaituAgentas.Api.Data.Migrations
                         .HasColumnType("character varying(500)")
                         .HasColumnName("source_url");
 
+                    b.Property<string>("SubscriptionKind")
+                        .HasMaxLength(32)
+                        .HasColumnType("character varying(32)")
+                        .HasColumnName("subscription_kind");
+
                     b.Property<DateTimeOffset>("UpdatedAt")
                         .HasColumnType("timestamp with time zone")
                         .HasColumnName("updated_at");
@@ -1350,6 +2450,7 @@ namespace SaskaituAgentas.Api.Data.Migrations
                         new
                         {
                             Id = new Guid("0193b000-0000-7000-8000-000000000001"),
+                            BillingCycle = "Monthly",
                             Category = "Electricity",
                             ContractTermMonths = 0,
                             CreatedAt = new DateTimeOffset(new DateTime(2026, 12, 10, 0, 0, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0)),
@@ -1371,6 +2472,7 @@ namespace SaskaituAgentas.Api.Data.Migrations
                         new
                         {
                             Id = new Guid("0193b000-0000-7000-8000-000000000002"),
+                            BillingCycle = "Monthly",
                             Category = "Electricity",
                             ContractTermMonths = 0,
                             CreatedAt = new DateTimeOffset(new DateTime(2026, 12, 10, 0, 0, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0)),
@@ -1393,6 +2495,7 @@ namespace SaskaituAgentas.Api.Data.Migrations
                         {
                             Id = new Guid("0193b000-0000-7000-8000-000000000003"),
                             AvailableUntil = new DateOnly(2026, 12, 14),
+                            BillingCycle = "Monthly",
                             Category = "Electricity",
                             CreatedAt = new DateTimeOffset(new DateTime(2026, 12, 10, 0, 0, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0)),
                             DataUnlimited = false,
@@ -1413,6 +2516,7 @@ namespace SaskaituAgentas.Api.Data.Migrations
                         new
                         {
                             Id = new Guid("0193b000-0000-7000-8000-000000000010"),
+                            BillingCycle = "Monthly",
                             Category = "Mobile",
                             ContractTermMonths = 24,
                             CreatedAt = new DateTimeOffset(new DateTime(2026, 12, 10, 0, 0, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0)),
@@ -1432,6 +2536,7 @@ namespace SaskaituAgentas.Api.Data.Migrations
                         new
                         {
                             Id = new Guid("0193b000-0000-7000-8000-000000000011"),
+                            BillingCycle = "Monthly",
                             Category = "Mobile",
                             ContractTermMonths = 24,
                             CreatedAt = new DateTimeOffset(new DateTime(2026, 12, 10, 0, 0, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0)),
@@ -1451,6 +2556,7 @@ namespace SaskaituAgentas.Api.Data.Migrations
                         new
                         {
                             Id = new Guid("0193b000-0000-7000-8000-000000000012"),
+                            BillingCycle = "Monthly",
                             Category = "Mobile",
                             ContractTermMonths = 24,
                             CreatedAt = new DateTimeOffset(new DateTime(2026, 12, 10, 0, 0, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0)),
@@ -1470,6 +2576,7 @@ namespace SaskaituAgentas.Api.Data.Migrations
                         new
                         {
                             Id = new Guid("0193b000-0000-7000-8000-000000000013"),
+                            BillingCycle = "Monthly",
                             Category = "Mobile",
                             ContractTermMonths = 24,
                             CreatedAt = new DateTimeOffset(new DateTime(2026, 12, 10, 0, 0, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0)),
@@ -1488,6 +2595,7 @@ namespace SaskaituAgentas.Api.Data.Migrations
                         new
                         {
                             Id = new Guid("0193b000-0000-7000-8000-000000000020"),
+                            BillingCycle = "Monthly",
                             Category = "Mobile",
                             ContractTermMonths = 24,
                             CreatedAt = new DateTimeOffset(new DateTime(2026, 12, 10, 0, 0, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0)),
@@ -1507,6 +2615,7 @@ namespace SaskaituAgentas.Api.Data.Migrations
                         new
                         {
                             Id = new Guid("0193b000-0000-7000-8000-000000000021"),
+                            BillingCycle = "Monthly",
                             Category = "Mobile",
                             ContractTermMonths = 24,
                             CreatedAt = new DateTimeOffset(new DateTime(2026, 12, 10, 0, 0, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0)),
@@ -1526,6 +2635,7 @@ namespace SaskaituAgentas.Api.Data.Migrations
                         new
                         {
                             Id = new Guid("0193b000-0000-7000-8000-000000000022"),
+                            BillingCycle = "Monthly",
                             Category = "Mobile",
                             ContractTermMonths = 24,
                             CreatedAt = new DateTimeOffset(new DateTime(2026, 12, 10, 0, 0, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0)),
@@ -1545,6 +2655,7 @@ namespace SaskaituAgentas.Api.Data.Migrations
                         new
                         {
                             Id = new Guid("0193b000-0000-7000-8000-000000000023"),
+                            BillingCycle = "Monthly",
                             Category = "Mobile",
                             ContractTermMonths = 24,
                             CreatedAt = new DateTimeOffset(new DateTime(2026, 12, 10, 0, 0, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0)),
@@ -1563,6 +2674,7 @@ namespace SaskaituAgentas.Api.Data.Migrations
                         new
                         {
                             Id = new Guid("0193b000-0000-7000-8000-000000000030"),
+                            BillingCycle = "Monthly",
                             Category = "Internet",
                             ContractTermMonths = 24,
                             CreatedAt = new DateTimeOffset(new DateTime(2026, 12, 10, 0, 0, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0)),
@@ -1582,6 +2694,7 @@ namespace SaskaituAgentas.Api.Data.Migrations
                         new
                         {
                             Id = new Guid("0193b000-0000-7000-8000-000000000031"),
+                            BillingCycle = "Monthly",
                             Category = "Internet",
                             ContractTermMonths = 24,
                             CreatedAt = new DateTimeOffset(new DateTime(2026, 12, 10, 0, 0, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0)),
@@ -1601,6 +2714,7 @@ namespace SaskaituAgentas.Api.Data.Migrations
                         new
                         {
                             Id = new Guid("0193b000-0000-7000-8000-000000000032"),
+                            BillingCycle = "Monthly",
                             Category = "Internet",
                             ContractTermMonths = 24,
                             CreatedAt = new DateTimeOffset(new DateTime(2026, 12, 10, 0, 0, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0)),
@@ -1620,6 +2734,7 @@ namespace SaskaituAgentas.Api.Data.Migrations
                         new
                         {
                             Id = new Guid("0193b000-0000-7000-8000-000000000033"),
+                            BillingCycle = "Monthly",
                             Category = "Internet",
                             ContractTermMonths = 24,
                             CreatedAt = new DateTimeOffset(new DateTime(2026, 12, 10, 0, 0, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0)),
@@ -1639,6 +2754,7 @@ namespace SaskaituAgentas.Api.Data.Migrations
                         new
                         {
                             Id = new Guid("0193b000-0000-7000-8000-000000000034"),
+                            BillingCycle = "Monthly",
                             Category = "Internet",
                             ContractTermMonths = 0,
                             CreatedAt = new DateTimeOffset(new DateTime(2026, 12, 10, 0, 0, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0)),
@@ -1658,6 +2774,7 @@ namespace SaskaituAgentas.Api.Data.Migrations
                         new
                         {
                             Id = new Guid("0193b000-0000-7000-8000-000000000035"),
+                            BillingCycle = "Monthly",
                             Category = "Internet",
                             ContractTermMonths = 0,
                             CreatedAt = new DateTimeOffset(new DateTime(2026, 12, 10, 0, 0, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0)),
@@ -1677,6 +2794,7 @@ namespace SaskaituAgentas.Api.Data.Migrations
                         new
                         {
                             Id = new Guid("0193b000-0000-7000-8000-000000000036"),
+                            BillingCycle = "Monthly",
                             Category = "Internet",
                             ContractTermMonths = 0,
                             CreatedAt = new DateTimeOffset(new DateTime(2026, 12, 10, 0, 0, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0)),
@@ -1696,6 +2814,7 @@ namespace SaskaituAgentas.Api.Data.Migrations
                         new
                         {
                             Id = new Guid("0193b000-0000-7000-8000-000000000037"),
+                            BillingCycle = "Monthly",
                             Category = "Internet",
                             ContractTermMonths = 0,
                             CreatedAt = new DateTimeOffset(new DateTime(2026, 12, 10, 0, 0, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0)),
@@ -1715,6 +2834,7 @@ namespace SaskaituAgentas.Api.Data.Migrations
                         new
                         {
                             Id = new Guid("0193b000-0000-7000-8000-000000000040"),
+                            BillingCycle = "Monthly",
                             Category = "Internet",
                             ContractTermMonths = 24,
                             CreatedAt = new DateTimeOffset(new DateTime(2026, 12, 10, 0, 0, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0)),
@@ -1735,6 +2855,7 @@ namespace SaskaituAgentas.Api.Data.Migrations
                         new
                         {
                             Id = new Guid("0193b000-0000-7000-8000-000000000041"),
+                            BillingCycle = "Monthly",
                             Category = "Internet",
                             ContractTermMonths = 24,
                             CreatedAt = new DateTimeOffset(new DateTime(2026, 12, 10, 0, 0, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0)),
@@ -1755,6 +2876,7 @@ namespace SaskaituAgentas.Api.Data.Migrations
                         new
                         {
                             Id = new Guid("0193b000-0000-7000-8000-000000000042"),
+                            BillingCycle = "Monthly",
                             Category = "Internet",
                             ContractTermMonths = 24,
                             CreatedAt = new DateTimeOffset(new DateTime(2026, 12, 10, 0, 0, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0)),
@@ -1775,6 +2897,7 @@ namespace SaskaituAgentas.Api.Data.Migrations
                         new
                         {
                             Id = new Guid("0193b000-0000-7000-8000-000000000043"),
+                            BillingCycle = "Monthly",
                             Category = "Internet",
                             ContractTermMonths = 24,
                             CreatedAt = new DateTimeOffset(new DateTime(2026, 12, 10, 0, 0, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0)),
@@ -1790,6 +2913,155 @@ namespace SaskaituAgentas.Api.Data.Migrations
                             Regions = "",
                             RequiresAvailabilityCheck = true,
                             SourceUrl = "https://www.cgates.lt/internetas/sviesolaidinis-internetas/",
+                            UpdatedAt = new DateTimeOffset(new DateTime(2026, 12, 10, 0, 0, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0))
+                        },
+                        new
+                        {
+                            Id = new Guid("0193b000-0000-7000-8000-000000000050"),
+                            BillingCycle = "Monthly",
+                            Category = "Subscription",
+                            ContractTermMonths = 0,
+                            CreatedAt = new DateTimeOffset(new DateTime(2026, 12, 10, 0, 0, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0)),
+                            DataUnlimited = false,
+                            Description = "HD, 1 įrenginys vienu metu",
+                            EarlyTerminationFee = 0m,
+                            IsActive = true,
+                            MinutesUnlimited = false,
+                            Name = "Basic",
+                            NewCustomersOnly = false,
+                            ProviderId = new Guid("0193a000-0000-7000-8000-00000000000c"),
+                            Regions = "",
+                            RequiresAvailabilityCheck = false,
+                            SourceUrl = "https://help.netflix.com/en/node/24926/lt",
+                            SubscriptionKind = "VideoStreaming",
+                            UpdatedAt = new DateTimeOffset(new DateTime(2026, 12, 10, 0, 0, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0))
+                        },
+                        new
+                        {
+                            Id = new Guid("0193b000-0000-7000-8000-000000000051"),
+                            BillingCycle = "Monthly",
+                            Category = "Subscription",
+                            ContractTermMonths = 0,
+                            CreatedAt = new DateTimeOffset(new DateTime(2026, 12, 10, 0, 0, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0)),
+                            DataUnlimited = false,
+                            Description = "Full HD, 2 įrenginiai vienu metu",
+                            EarlyTerminationFee = 0m,
+                            IsActive = true,
+                            MinutesUnlimited = false,
+                            Name = "Standard",
+                            NewCustomersOnly = false,
+                            ProviderId = new Guid("0193a000-0000-7000-8000-00000000000c"),
+                            Regions = "",
+                            RequiresAvailabilityCheck = false,
+                            SourceUrl = "https://help.netflix.com/en/node/24926/lt",
+                            SubscriptionKind = "VideoStreaming",
+                            UpdatedAt = new DateTimeOffset(new DateTime(2026, 12, 10, 0, 0, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0))
+                        },
+                        new
+                        {
+                            Id = new Guid("0193b000-0000-7000-8000-000000000052"),
+                            BillingCycle = "Monthly",
+                            Category = "Subscription",
+                            ContractTermMonths = 0,
+                            CreatedAt = new DateTimeOffset(new DateTime(2026, 12, 10, 0, 0, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0)),
+                            DataUnlimited = false,
+                            Description = "4K, 4 įrenginiai vienu metu",
+                            EarlyTerminationFee = 0m,
+                            IsActive = true,
+                            MinutesUnlimited = false,
+                            Name = "Premium",
+                            NewCustomersOnly = false,
+                            ProviderId = new Guid("0193a000-0000-7000-8000-00000000000c"),
+                            Regions = "",
+                            RequiresAvailabilityCheck = false,
+                            SourceUrl = "https://help.netflix.com/en/node/24926/lt",
+                            SubscriptionKind = "VideoStreaming",
+                            UpdatedAt = new DateTimeOffset(new DateTime(2026, 12, 10, 0, 0, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0))
+                        },
+                        new
+                        {
+                            Id = new Guid("0193b000-0000-7000-8000-000000000053"),
+                            BillingCycle = "Monthly",
+                            Category = "Subscription",
+                            ContractTermMonths = 0,
+                            CreatedAt = new DateTimeOffset(new DateTime(2026, 12, 10, 0, 0, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0)),
+                            DataUnlimited = false,
+                            Description = "1 paskyra",
+                            EarlyTerminationFee = 0m,
+                            IsActive = true,
+                            MinutesUnlimited = false,
+                            Name = "Premium Individual",
+                            NewCustomersOnly = false,
+                            ProviderId = new Guid("0193a000-0000-7000-8000-00000000000d"),
+                            Regions = "",
+                            RequiresAvailabilityCheck = false,
+                            SourceUrl = "https://www.spotify.com/lt-en/premium/",
+                            SubscriptionKind = "Music",
+                            UpdatedAt = new DateTimeOffset(new DateTime(2026, 12, 10, 0, 0, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0))
+                        },
+                        new
+                        {
+                            Id = new Guid("0193b000-0000-7000-8000-000000000054"),
+                            BillingCycle = "Monthly",
+                            Category = "Subscription",
+                            ContractTermMonths = 0,
+                            CreatedAt = new DateTimeOffset(new DateTime(2026, 12, 10, 0, 0, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0)),
+                            DataUnlimited = false,
+                            Description = "Tik studentams",
+                            EarlyTerminationFee = 0m,
+                            IsActive = true,
+                            MinutesUnlimited = false,
+                            Name = "Premium Student",
+                            NewCustomersOnly = false,
+                            ProviderId = new Guid("0193a000-0000-7000-8000-00000000000d"),
+                            Regions = "",
+                            RequiresAvailabilityCheck = false,
+                            SourceUrl = "https://www.spotify.com/lt-en/premium/",
+                            SubscriptionKind = "Music",
+                            UpdatedAt = new DateTimeOffset(new DateTime(2026, 12, 10, 0, 0, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0))
+                        },
+                        new
+                        {
+                            Id = new Guid("0193b000-0000-7000-8000-000000000055"),
+                            BillingCycle = "Monthly",
+                            Category = "Subscription",
+                            ContractTermMonths = 0,
+                            CreatedAt = new DateTimeOffset(new DateTime(2026, 12, 10, 0, 0, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0)),
+                            DataUnlimited = false,
+                            Description = "2 paskyros, tas pats adresas",
+                            EarlyTerminationFee = 0m,
+                            IsActive = true,
+                            MaxUsers = 2,
+                            MinutesUnlimited = false,
+                            Name = "Premium Duo",
+                            NewCustomersOnly = false,
+                            ProviderId = new Guid("0193a000-0000-7000-8000-00000000000d"),
+                            Regions = "",
+                            RequiresAvailabilityCheck = false,
+                            SourceUrl = "https://www.spotify.com/lt-en/premium/",
+                            SubscriptionKind = "Music",
+                            UpdatedAt = new DateTimeOffset(new DateTime(2026, 12, 10, 0, 0, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0))
+                        },
+                        new
+                        {
+                            Id = new Guid("0193b000-0000-7000-8000-000000000056"),
+                            BillingCycle = "Monthly",
+                            Category = "Subscription",
+                            ContractTermMonths = 0,
+                            CreatedAt = new DateTimeOffset(new DateTime(2026, 12, 10, 0, 0, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0)),
+                            DataUnlimited = false,
+                            Description = "Iki 6 paskyrų, tas pats adresas",
+                            EarlyTerminationFee = 0m,
+                            IsActive = true,
+                            MaxUsers = 6,
+                            MinutesUnlimited = false,
+                            Name = "Premium Family",
+                            NewCustomersOnly = false,
+                            ProviderId = new Guid("0193a000-0000-7000-8000-00000000000d"),
+                            Regions = "",
+                            RequiresAvailabilityCheck = false,
+                            SourceUrl = "https://www.spotify.com/lt-en/premium/",
+                            SubscriptionKind = "Music",
                             UpdatedAt = new DateTimeOffset(new DateTime(2026, 12, 10, 0, 0, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0))
                         });
                 });
@@ -2186,6 +3458,18 @@ namespace SaskaituAgentas.Api.Data.Migrations
                     b.ToTable("users", (string)null);
                 });
 
+            modelBuilder.Entity("SaskaituAgentas.Api.Analytics.MonthlyReport", b =>
+                {
+                    b.HasOne("SaskaituAgentas.Api.Models.Household", "Household")
+                        .WithMany()
+                        .HasForeignKey("HouseholdId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired()
+                        .HasConstraintName("fk_monthly_report_households_household_id");
+
+                    b.Navigation("Household");
+                });
+
             modelBuilder.Entity("SaskaituAgentas.Api.Models.Contract", b =>
                 {
                     b.HasOne("SaskaituAgentas.Api.Models.Household", "Household")
@@ -2204,6 +3488,18 @@ namespace SaskaituAgentas.Api.Data.Migrations
                     b.Navigation("Household");
 
                     b.Navigation("Provider");
+                });
+
+            modelBuilder.Entity("SaskaituAgentas.Api.Models.ContractCancellation", b =>
+                {
+                    b.HasOne("SaskaituAgentas.Api.Models.Household", "Household")
+                        .WithMany()
+                        .HasForeignKey("HouseholdId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired()
+                        .HasConstraintName("fk_contract_cancellation_households_household_id");
+
+                    b.Navigation("Household");
                 });
 
             modelBuilder.Entity("SaskaituAgentas.Api.Models.CustomerAuthorization", b =>
@@ -2275,6 +3571,61 @@ namespace SaskaituAgentas.Api.Data.Migrations
                     b.Navigation("VerifiedByUser");
                 });
 
+            modelBuilder.Entity("SaskaituAgentas.Api.Models.HouseholdInvitation", b =>
+                {
+                    b.HasOne("SaskaituAgentas.Api.Models.Household", "Household")
+                        .WithMany()
+                        .HasForeignKey("HouseholdId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired()
+                        .HasConstraintName("fk_household_invitation_households_household_id");
+
+                    b.Navigation("Household");
+                });
+
+            modelBuilder.Entity("SaskaituAgentas.Api.Models.HouseholdSubscription", b =>
+                {
+                    b.HasOne("SaskaituAgentas.Api.Models.Household", "Household")
+                        .WithMany()
+                        .HasForeignKey("HouseholdId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired()
+                        .HasConstraintName("fk_household_subscription_households_household_id");
+
+                    b.Navigation("Household");
+                });
+
+            modelBuilder.Entity("SaskaituAgentas.Api.Models.Invoice", b =>
+                {
+                    b.HasOne("SaskaituAgentas.Api.Models.Household", "Household")
+                        .WithMany()
+                        .HasForeignKey("HouseholdId")
+                        .OnDelete(DeleteBehavior.SetNull)
+                        .HasConstraintName("fk_invoice_households_household_id");
+
+                    b.HasOne("SaskaituAgentas.Api.Models.SwitchRequest", "SwitchRequest")
+                        .WithMany()
+                        .HasForeignKey("SwitchRequestId")
+                        .OnDelete(DeleteBehavior.SetNull)
+                        .HasConstraintName("fk_invoice_switch_requests_switch_request_id");
+
+                    b.Navigation("Household");
+
+                    b.Navigation("SwitchRequest");
+                });
+
+            modelBuilder.Entity("SaskaituAgentas.Api.Models.InvoiceLine", b =>
+                {
+                    b.HasOne("SaskaituAgentas.Api.Models.Invoice", "Invoice")
+                        .WithMany("Lines")
+                        .HasForeignKey("InvoiceId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired()
+                        .HasConstraintName("fk_invoice_line_invoice_invoice_id");
+
+                    b.Navigation("Invoice");
+                });
+
             modelBuilder.Entity("SaskaituAgentas.Api.Models.PasswordResetToken", b =>
                 {
                     b.HasOne("SaskaituAgentas.Api.Models.User", "User")
@@ -2287,6 +3638,18 @@ namespace SaskaituAgentas.Api.Data.Migrations
                     b.Navigation("User");
                 });
 
+            modelBuilder.Entity("SaskaituAgentas.Api.Models.Payment", b =>
+                {
+                    b.HasOne("SaskaituAgentas.Api.Models.Invoice", "Invoice")
+                        .WithMany("Payments")
+                        .HasForeignKey("InvoiceId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired()
+                        .HasConstraintName("fk_payment_invoice_invoice_id");
+
+                    b.Navigation("Invoice");
+                });
+
             modelBuilder.Entity("SaskaituAgentas.Api.Models.PlanPriceVersion", b =>
                 {
                     b.HasOne("SaskaituAgentas.Api.Models.ServicePlan", "ServicePlan")
@@ -2297,6 +3660,50 @@ namespace SaskaituAgentas.Api.Data.Migrations
                         .HasConstraintName("fk_plan_price_versions_service_plans_service_plan_id");
 
                     b.Navigation("ServicePlan");
+                });
+
+            modelBuilder.Entity("SaskaituAgentas.Api.Models.PriceChangeProposal", b =>
+                {
+                    b.HasOne("SaskaituAgentas.Api.Models.PriceSource", "PriceSource")
+                        .WithMany()
+                        .HasForeignKey("PriceSourceId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired()
+                        .HasConstraintName("fk_price_change_proposal_price_source_price_source_id");
+
+                    b.HasOne("SaskaituAgentas.Api.Models.ServicePlan", "ServicePlan")
+                        .WithMany()
+                        .HasForeignKey("ServicePlanId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired()
+                        .HasConstraintName("fk_price_change_proposal_service_plans_service_plan_id");
+
+                    b.Navigation("PriceSource");
+
+                    b.Navigation("ServicePlan");
+                });
+
+            modelBuilder.Entity("SaskaituAgentas.Api.Models.PriceImportRun", b =>
+                {
+                    b.HasOne("SaskaituAgentas.Api.Models.PriceSource", "PriceSource")
+                        .WithMany()
+                        .HasForeignKey("PriceSourceId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired()
+                        .HasConstraintName("fk_price_import_run_price_source_price_source_id");
+
+                    b.Navigation("PriceSource");
+                });
+
+            modelBuilder.Entity("SaskaituAgentas.Api.Models.PriceSource", b =>
+                {
+                    b.HasOne("SaskaituAgentas.Api.Models.Provider", "Provider")
+                        .WithMany()
+                        .HasForeignKey("ProviderId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .HasConstraintName("fk_price_source_providers_provider_id");
+
+                    b.Navigation("Provider");
                 });
 
             modelBuilder.Entity("SaskaituAgentas.Api.Models.Recommendation", b =>
@@ -2433,6 +3840,13 @@ namespace SaskaituAgentas.Api.Data.Migrations
                     b.Navigation("Documents");
 
                     b.Navigation("Members");
+                });
+
+            modelBuilder.Entity("SaskaituAgentas.Api.Models.Invoice", b =>
+                {
+                    b.Navigation("Lines");
+
+                    b.Navigation("Payments");
                 });
 
             modelBuilder.Entity("SaskaituAgentas.Api.Models.Provider", b =>
