@@ -7,6 +7,8 @@ export { documentsApi, DOCUMENT_ACCEPT, DOCUMENT_CONTENT_TYPES } from "./documen
 export { offerAdminApi, recommendationsApi } from "./offers";
 export { adminSwitchRequestsApi, switchRequestsApi } from "./switch-requests";
 export type * from "./types";
+export type * from "./next-types";
+export { adminBillingApi, analyticsApi, billingApi, membersApi, priceSourcesApi, subscriptionsApi } from "./next";
 
 import { api } from "./client";
 

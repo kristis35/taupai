@@ -17,6 +17,9 @@ internal static class OfferSeed
     private static readonly Guid Telia = Guid.Parse("0193a000-0000-7000-8000-000000000005");
     private static readonly Guid Tele2 = Guid.Parse("0193a000-0000-7000-8000-000000000007");
     private static readonly Guid Cgates = Guid.Parse("0193a000-0000-7000-8000-000000000009");
+    private static readonly Guid Netflix = Guid.Parse("0193a000-0000-7000-8000-00000000000c");
+    private static readonly Guid Spotify = Guid.Parse("0193a000-0000-7000-8000-00000000000d");
+    private static readonly DateOnly CheckedSubscriptions = new(2026, 12, 14);
 
     private const string IgnitisPublic = "https://ignitis.lt/elektra-namams";
     private const string IgnitisPublicPrevious = "https://ignitis.lt/ankstesnes-elektros-kainos";
@@ -25,6 +28,8 @@ internal static class OfferSeed
     private const string Tele2Mobile = "https://tele2.lt/privatiems/planai";
     private const string TeliaInternet = "https://www.telia.lt/privatiems/internetas/namams";
     private const string CgatesInternet = "https://www.cgates.lt/internetas/sviesolaidinis-internetas/";
+    private const string NetflixPrices = "https://help.netflix.com/en/node/24926/lt";
+    private const string SpotifyPremium = "https://www.spotify.com/lt-en/premium/";
 
     private static Guid PlanId(int n) => Guid.Parse($"0193b000-0000-7000-8000-{n:D12}");
     private static Guid PriceId(int n) => Guid.Parse($"0193b100-0000-7000-8000-{n:D12}");
@@ -47,7 +52,7 @@ internal static class OfferSeed
     }
 
     private static PlanPriceVersion Price(int n, int plan, DateOnly from, DateOnly? to, decimal monthlyFee, string source,
-        decimal? kwh = null, decimal? oneTimeFee = null, string? notes = null) => new()
+        decimal? kwh = null, decimal? oneTimeFee = null, string? notes = null, DateOnly? checkedOn = null) => new()
     {
         Id = PriceId(n),
         ServicePlanId = PlanId(plan),
@@ -57,7 +62,7 @@ internal static class OfferSeed
         EnergyPricePerKwh = kwh,
         OneTimeFee = oneTimeFee,
         SourceUrl = source,
-        CheckedAt = Checked,
+        CheckedAt = checkedOn ?? Checked,
         Notes = notes,
         CreatedAt = Seeded,
         UpdatedAt = Seeded,
@@ -157,7 +162,25 @@ internal static class OfferSeed
         Plan(41, Cgates, ContractCategory.Internet, "INTERNETAS 500", CgatesInternet, p => CgatesPlan(p, 500, 18.90m)),
         Plan(42, Cgates, ContractCategory.Internet, "INTERNETAS 1000", CgatesInternet, p => CgatesPlan(p, 1000, 23.90m)),
         Plan(43, Cgates, ContractCategory.Internet, "INTERNETAS 2500", CgatesInternet, p => CgatesPlan(p, 2500, 31.90m)),
+
+        // --- Prenumeratos (NEXT-03), patikrinta 2026-12-14 ---
+        Plan(50, Netflix, ContractCategory.Subscription, "Basic", NetflixPrices, p => Streaming(p, SubscriptionKind.VideoStreaming, 1, "HD, 1 įrenginys vienu metu")),
+        Plan(51, Netflix, ContractCategory.Subscription, "Standard", NetflixPrices, p => Streaming(p, SubscriptionKind.VideoStreaming, 1, "Full HD, 2 įrenginiai vienu metu")),
+        Plan(52, Netflix, ContractCategory.Subscription, "Premium", NetflixPrices, p => Streaming(p, SubscriptionKind.VideoStreaming, 1, "4K, 4 įrenginiai vienu metu")),
+        Plan(53, Spotify, ContractCategory.Subscription, "Premium Individual", SpotifyPremium, p => Streaming(p, SubscriptionKind.Music, 1, "1 paskyra")),
+        Plan(54, Spotify, ContractCategory.Subscription, "Premium Student", SpotifyPremium, p => Streaming(p, SubscriptionKind.Music, 1, "Tik studentams")),
+        Plan(55, Spotify, ContractCategory.Subscription, "Premium Duo", SpotifyPremium, p => Streaming(p, SubscriptionKind.Music, 2, "2 paskyros, tas pats adresas")),
+        Plan(56, Spotify, ContractCategory.Subscription, "Premium Family", SpotifyPremium, p => Streaming(p, SubscriptionKind.Music, 6, "Iki 6 paskyrų, tas pats adresas")),
     ];
+
+    private static void Streaming(ServicePlan p, SubscriptionKind kind, int users, string description)
+    {
+        p.SubscriptionKind = kind;
+        p.MaxUsers = users > 1 ? users : null;
+        p.Description = description;
+        p.ContractTermMonths = 0;
+        p.EarlyTerminationFee = 0;
+    }
 
     private static readonly DateOnly H2026 = new(2026, 7, 1);
     private static readonly DateOnly EndOf2026 = new(2026, 12, 31);
@@ -197,5 +220,13 @@ internal static class OfferSeed
         Price(41, 41, Checked, null, 16.90m, CgatesInternet, oneTimeFee: 19.95m, notes: "Aktyvacijos mokestis 19,95 €."),
         Price(42, 42, Checked, null, 18.90m, CgatesInternet, oneTimeFee: 19.95m, notes: "Aktyvacijos mokestis 19,95 €."),
         Price(43, 43, Checked, null, 29.90m, CgatesInternet, oneTimeFee: 19.95m, notes: "Aktyvacijos mokestis 19,95 €."),
+
+        Price(50, 50, CheckedSubscriptions, null, 8.99m, NetflixPrices, checkedOn: CheckedSubscriptions),
+        Price(51, 51, CheckedSubscriptions, null, 10.99m, NetflixPrices, notes: "Papildomas narys – 3,99 € per mėn.", checkedOn: CheckedSubscriptions),
+        Price(52, 52, CheckedSubscriptions, null, 13.99m, NetflixPrices, notes: "Iki 2 papildomų narių po 3,99 € per mėn.", checkedOn: CheckedSubscriptions),
+        Price(53, 53, CheckedSubscriptions, null, 8.99m, SpotifyPremium, checkedOn: CheckedSubscriptions),
+        Price(54, 54, CheckedSubscriptions, null, 4.99m, SpotifyPremium, checkedOn: CheckedSubscriptions),
+        Price(55, 55, CheckedSubscriptions, null, 11.99m, SpotifyPremium, checkedOn: CheckedSubscriptions),
+        Price(56, 56, CheckedSubscriptions, null, 14.99m, SpotifyPremium, checkedOn: CheckedSubscriptions),
     ];
 }

@@ -53,6 +53,14 @@ services:
       ReverseProxy__Enabled: "true"
       Metrics__Enabled: "true"
       Swagger__Enabled: "false"
+      # NEXT-01..05
+      App__PublicUrl: https://${DOMAIN}
+      Payments__Provider: ${PAYMENTS_PROVIDER:-None}
+      Payments__Paysera__ProjectId: ${PAYSERA_PROJECT_ID:-0}
+      Payments__Paysera__Password: ${PAYSERA_PASSWORD:-}
+      Payments__Paysera__TestMode: ${PAYSERA_TEST_MODE:-true}
+      Payments__Paysera__PublicKeyPem: ${PAYSERA_PUBLIC_KEY_PEM:-}
+      PriceSources__EntsoeSecurityToken: ${ENTSOE_SECURITY_TOKEN:-}
     volumes:
       - api-data:/data
     depends_on:

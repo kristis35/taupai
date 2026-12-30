@@ -14,8 +14,8 @@ export default function TermsPage() {
 
       <h2>2. Kas yra Paslauga</h2>
       <p>
-        SąskaitųAgentas.lt padeda namų ūkiui apskaityti elektros, mobiliojo ryšio, interneto ir kitas sutartis, palyginti
-        jas su kitų teikėjų pasiūlymais ir, jūsų įgaliotai, pakeisti teikėją („Sutvarkyk už mane“).
+        SąskaitųAgentas.lt padeda namų ūkiui apskaityti elektros, mobiliojo ryšio, interneto ir kitas sutartis,
+        palyginti jas su kitų teikėjų pasiūlymais ir, jūsų įgaliotai, pakeisti teikėją („Sutvarkyk už mane“).
       </p>
 
       <h2>3. Paskyra</h2>
@@ -40,13 +40,26 @@ export default function TermsPage() {
 
       <h2>5. Teikėjo keitimas („Sutvarkyk už mane“)</h2>
       <ul>
-        <li>Keitimą vykdome tik gavę jūsų patvirtintą suvestinę ir atskirus įgaliojimą bei sutikimą perduoti duomenis.</li>
+        <li>
+          Keitimą vykdome tik gavę jūsų patvirtintą suvestinę ir atskirus įgaliojimą bei sutikimą perduoti duomenis.
+        </li>
         <li>Užklausą galite atšaukti, kol keitimas nepradėtas vykdyti pas teikėjus.</li>
         <li>Naujos sutarties šalys – jūs ir naujasis teikėjas; jo sąlygos taikomos tiesiogiai.</li>
       </ul>
 
       <h2>6. Kaina</h2>
-      <p>[Paslaugos mokestis ir jo mokėjimo tvarka – bus nustatyta. Kol nenustatyta, Paslauga teikiama nemokamai.]</p>
+      <ul>
+        <li>Sutarčių apskaita, palyginimai, prenumeratų analizė ir ataskaitos – nemokamai.</li>
+        <li>
+          Už teikėjo pakeitimą („Sutvarkyk už mane“) mokestis – 10 % nuo patikrinto pirmųjų metų sutaupymo. Sutaupymas
+          tikrinamas pagal naujas sąskaitas po pakeitimo; jei sutaupymo nėra, mokesčio nėra. Pavyzdžiui, sutaupius 100 €
+          per metus, mokestis – 10 €.
+        </li>
+        <li>
+          Sąskaita išrašoma patikrinus sutaupymą, apmokėti per [14] dienų – internetu per mokėjimų tarpininką arba
+          pavedimu. [PVM taikymas, delspinigiai ir ginčų tvarka – bus patikslinta.]
+        </li>
+      </ul>
 
       <h2>7. Atsakomybė</h2>
       <p>
