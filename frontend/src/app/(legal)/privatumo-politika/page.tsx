@@ -23,7 +23,9 @@ export default function PrivacyPolicyPage() {
 
       <h2>2. Kokius duomenis tvarkome</h2>
       <ul>
-        <li>Paskyros duomenys: vardas, pavardė, el. pašto adresas, slaptažodžio maiša (paties slaptažodžio nesaugome).</li>
+        <li>
+          Paskyros duomenys: vardas, pavardė, el. pašto adresas, slaptažodžio maiša (paties slaptažodžio nesaugome).
+        </li>
         <li>Namų ūkio duomenys: pavadinimas, miestas, gyventojų skaičius.</li>
         <li>
           Sutarčių duomenys: paslaugų teikėjai, planai, kainos, sutarčių numeriai ir terminai, kuriuos įvedate arba
@@ -34,8 +36,16 @@ export default function PrivacyPolicyPage() {
           suvartojimas, sutarties datos, kliento ar sutarties numeriai.
         </li>
         <li>
-          Teikėjo keitimo užklausos: patvirtinta suvestinė, kontaktinis telefonas, jūsų suteikti įgaliojimai ir sutikimai
-          (su data, IP adresu ir naršykle – kaip sutikimo įrodymas).
+          Teikėjo keitimo užklausos: patvirtinta suvestinė, kontaktinis telefonas, jūsų suteikti įgaliojimai ir
+          sutikimai (su data, IP adresu ir naršykle – kaip sutikimo įrodymas).
+        </li>
+        <li>
+          Namų ūkio nariai: kviečiamo asmens el. paštas ir vaidmuo. Pakviesti nariai mato bendrus namų ūkio duomenis
+          (sutartis, dokumentus, sutaupymus, ataskaitas).
+        </li>
+        <li>
+          Mokėjimų duomenys: išrašytos sąskaitos, sumos, apmokėjimo būsena ir būdas. Banko kortelės ar banko
+          prisijungimo duomenų negauname – juos tvarko mokėjimų tarpininkas.
         </li>
         <li>Saugumo duomenys: prisijungimo laikas, IP adresas, nesėkmingi bandymai, užklausų žurnalai.</li>
       </ul>
@@ -66,8 +76,8 @@ export default function PrivacyPolicyPage() {
             <td>Teisėtas interesas (f p.)</td>
           </tr>
           <tr>
-            <td>[Apskaita, mokesčiai už paslaugą]</td>
-            <td>[Teisinė prievolė (c p.) – patikslinti, kai bus nuspręsta dėl kainodaros]</td>
+            <td>Sąskaitų už paslaugą išrašymas, apmokėjimas ir apskaita</td>
+            <td>Sutarties vykdymas (b p.) ir teisinė prievolė saugoti apskaitos dokumentus (c p.)</td>
           </tr>
         </tbody>
       </table>
@@ -79,7 +89,13 @@ export default function PrivacyPolicyPage() {
           tekstas ar failas perduodamas tik apdorojimui. [Perdavimo pagrindas: ES–JAV duomenų apsaugos sistema /
           standartinės sutarčių sąlygos; duomenų tvarkymo sutartis – patikslinti.]
         </li>
-        <li>Elektros, ryšio ir interneto teikėjai – tik pateikus keitimo užklausą ir tik jai įvykdyti reikalingi duomenys.</li>
+        <li>
+          Elektros, ryšio ir interneto teikėjai – tik pateikus keitimo užklausą ir tik jai įvykdyti reikalingi duomenys.
+        </li>
+        <li>
+          <strong>Paysera LT, UAB</strong> (Lietuva) – mokėjimų tarpininkas, jei sąskaitą apmokate internetu: sąskaitos
+          numeris, suma ir el. paštas.
+        </li>
         <li>[Prieglobos (serverių) paslaugų teikėjas, šalis] – duomenų bazė, dokumentai ir atsarginės kopijos.</li>
       </ul>
       <p>Duomenų neparduodame ir nenaudojame reklamai.</p>
@@ -99,7 +115,17 @@ export default function PrivacyPolicyPage() {
           </tr>
           <tr>
             <td>Keitimo užklausos, įgaliojimai ir sutikimai</td>
-            <td>Kol naudojatės paskyra. [Ar sutikimų įrodymus reikia saugoti ilgiau po paskyros ištrynimo – sprendžia teisininkas.]</td>
+            <td>
+              Kol naudojatės paskyra. [Ar sutikimų įrodymus reikia saugoti ilgiau po paskyros ištrynimo – sprendžia
+              teisininkas.]
+            </td>
+          </tr>
+          <tr>
+            <td>Išrašytos sąskaitos ir mokėjimų įrašai</td>
+            <td>
+              [10 metų] – kaip reikalauja apskaitos įstatymai; ištrynus paskyrą lieka tik sąskaitos (be sutarčių ir
+              dokumentų).
+            </td>
           </tr>
           <tr>
             <td>Pasibaigę prisijungimo seansai</td>
@@ -127,10 +153,13 @@ export default function PrivacyPolicyPage() {
       <h2>6. Jūsų teisės</h2>
       <ul>
         <li>
-          Gauti savo duomenų kopiją ir perkelti duomenis – <em>Nustatymai → Jūsų duomenys → Atsisiųsti duomenų kopiją</em>.
+          Gauti savo duomenų kopiją ir perkelti duomenis –{" "}
+          <em>Nustatymai → Jūsų duomenys → Atsisiųsti duomenų kopiją</em>.
         </li>
         <li>Ištaisyti duomenis – sutartis ir profilį galite redaguoti patys.</li>
-        <li>Ištrinti duomenis – <em>Nustatymai → Jūsų duomenys → Ištrinti paskyrą</em> arba ištrinant atskirus dokumentus.</li>
+        <li>
+          Ištrinti duomenis – <em>Nustatymai → Jūsų duomenys → Ištrinti paskyrą</em> arba ištrinant atskirus dokumentus.
+        </li>
         <li>Atšaukti sutikimą ar įgaliojimą – atšaukiant keitimo užklausą, kol ji nepradėta vykdyti.</li>
         <li>Nesutikti su tvarkymu teisėto intereso pagrindu, apriboti tvarkymą – parašykite [el. paštas].</li>
         <li>
@@ -152,8 +181,8 @@ export default function PrivacyPolicyPage() {
 
       <h2>8. Slapukai</h2>
       <p>
-        Naudojame tik būtinus prisijungimo slapukus (<code>sa_access</code>, <code>sa_refresh</code>, <code>sa_mfa</code>).
-        Analitikos ir reklamos slapukų nenaudojame, todėl sutikimo jiems neklausiame.
+        Naudojame tik būtinus prisijungimo slapukus (<code>sa_access</code>, <code>sa_refresh</code>,{" "}
+        <code>sa_mfa</code>). Analitikos ir reklamos slapukų nenaudojame, todėl sutikimo jiems neklausiame.
       </p>
 
       <h2>9. Pakeitimai</h2>
