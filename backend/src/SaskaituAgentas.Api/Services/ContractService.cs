@@ -180,6 +180,11 @@ public class ContractService(
         c.TerminationFee = r.TerminationFee;
         c.TerminationTerms = Clean(r.TerminationTerms);
         c.Notes = Clean(r.Notes);
+        c.SubscriptionKind = category is ContractCategory.Tv or ContractCategory.Subscription
+            ? r.SubscriptionKind ?? (category == ContractCategory.Tv ? SubscriptionKind.TvPackage : c.SubscriptionKind)
+            : null;
+        if (r.BillingCycle is { } cycle) c.BillingCycle = cycle;
+        if (r.Usage is { } usage) c.Usage = usage;
         return null;
     }
 

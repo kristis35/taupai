@@ -30,6 +30,10 @@ public class ServicePlanConfiguration : IEntityTypeConfiguration<ServicePlan>
         builder.Property(p => p.DataGb).HasPrecision(10, 2);
         builder.Property(p => p.InternetTechnology).HasConversion<string>().HasMaxLength(32);
         builder.Property(p => p.Notes).HasMaxLength(2000);
+        builder.Property(p => p.SubscriptionKind).HasConversion<string>().HasMaxLength(32);
+        builder.Property(p => p.BillingCycle).HasConversion<string>().HasMaxLength(16);
+        builder.Property(p => p.ExternalId).HasMaxLength(200);
+        builder.Property(p => p.ExchangeAddOnPerKwh).HasPrecision(10, 5);
 
         builder.HasIndex(p => new { p.Category, p.IsActive });
         builder.HasIndex(p => new { p.ProviderId, p.Name }).IsUnique();

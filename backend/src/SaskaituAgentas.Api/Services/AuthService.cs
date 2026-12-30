@@ -23,6 +23,7 @@ public class AuthService(
     IOptions<SessionCookieSettings> cookieOptions,
     IOptions<MfaSettings> mfaOptions,
     IOptions<LockoutSettings> lockoutOptions,
+    IHouseholdMembersService members,
     TimeProvider clock,
     ILogger<AuthService> logger) : IAuthService
 {
@@ -47,7 +48,15 @@ public class AuthService(
             return ServiceResult<AuthSession>.Fail(ServiceError.Conflict, EmailTaken);
 
         var fullName = request.FullName.Trim();
-        var household = new Household
+        HouseholdInvitation? invitation = null;
+        if (!string.IsNullOrWhiteSpace(request.InvitationToken))
+        {
+            var found = await members.GetForRegistrationAsync(request.InvitationToken, normalizedEmail, ct);
+            if (!found.IsSuccess) return ServiceResult<AuthSession>.Fail(found.Error, found.Message!);
+            invitation = found.Value!;
+        }
+
+        var household = invitation is not null ? null : new Household
         {
             Id = Guid.CreateVersion7(),
             Name = string.IsNullOrWhiteSpace(request.HouseholdName) ? $"{fullName} namų ūkis" : request.HouseholdName.Trim(),
@@ -58,8 +67,8 @@ public class AuthService(
             Email = normalizedEmail,
             FullName = fullName,
             PasswordHash = "",
-            HouseholdId = household.Id,
-            HouseholdRole = HouseholdRole.Owner,
+            HouseholdId = invitation?.HouseholdId ?? household!.Id,
+            HouseholdRole = invitation?.Role ?? HouseholdRole.Owner,
             Role = adminOptions.Value.IsAdminEmail(normalizedEmail) ? UserRole.Admin : UserRole.Customer,
             LastLoginAt = clock.GetUtcNow(),
             TermsAcceptedAt = clock.GetUtcNow(),
@@ -67,7 +76,13 @@ public class AuthService(
         };
         user.PasswordHash = hasher.HashPassword(user, request.Password);
 
-        await households.AddAsync(household, ct);
+        if (household is not null) await households.AddAsync(household, ct);
+        if (invitation is not null)
+        {
+            // Kvietimas tame pačiame kontekste (scoped DbContext) – pažymimas kartu su vartotojo sukūrimu.
+            invitation.AcceptedAt = clock.GetUtcNow();
+            invitation.AcceptedByUserId = user.Id;
+        }
         await users.AddAsync(user, ct);
         var response = await sessions.IssueAsync(user, mfaAuthenticated: false, ct);
 
